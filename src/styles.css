@@ -265,8 +265,21 @@ select,
   --xy-controls-button-background-color-hover-default: var(--code-bg);
   --xy-controls-button-color-hover-default: var(--text);
 }
+.react-flow__controls-button {
+  padding: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 .react-flow__controls-button svg {
   fill: currentColor;
+  width: 14px;
+  height: 14px;
+  max-width: none;
+  max-height: none;
 }
 
 /* Edges */
