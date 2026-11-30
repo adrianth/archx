@@ -283,6 +283,10 @@ select,
 }
 
 /* Edges */
+/* Edge layer is z-index 5 and component nodes are 10; labels sit between them so lines do not cross label text. */
+.react-flow__edgelabel-renderer {
+  z-index: 7;
+}
 .react-flow__edge-path {
   stroke: var(--edge);
 }
@@ -297,7 +301,7 @@ select,
   font-size: 11.5px;
   padding: 1px 7px;
   border-radius: 10px;
-  background: var(--panel);
+  background: color-mix(in srgb, var(--panel) 75%, transparent);
   border: 1px solid var(--border);
   color: var(--text);
   max-width: 200px;

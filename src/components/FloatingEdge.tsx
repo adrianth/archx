@@ -56,26 +56,57 @@ export function FloatingEdge({ id, source, target, data, selected, markerEnd }: 
   let [sx, sy] = borderPoint(sr, tr.cx, tr.cy)
   let [tx, ty] = borderPoint(tr, sr.cx, sr.cy)
 
-  // Offset opposite-direction edges so they do not overlap.
+  // Offset opposite-direction edges so they do not overlap, keeping both ends on the node borders.
   if (data.hasReverse) {
-    const len = Math.hypot(tx - sx, ty - sy) || 1
-    const off = source < target ? 7 : -7
-    const ox = (-(ty - sy) / len) * off
-    const oy = ((tx - sx) / len) * off
-    sx += ox
-    sy += oy
-    tx += ox
-    ty += oy
+    const len = Math.hypot(tr.cx - sr.cx, tr.cy - sr.cy) || 1
+    const dx = (tr.cx - sr.cx) / len
+    const dy = (tr.cy - sr.cy) / len
+    // The perpendicular flips with edge direction, so a constant offset puts each edge on its own side.
+    const off = 14
+    const px = -dy * off
+    const py = dx * off
+    // Distance along (ux, uy) from the offset centre (px, py) to the rectangle border.
+    const exit = (r: Rect, ux: number, uy: number) => {
+      const axis = (o: number, u: number, half: number) => (u === 0 ? Infinity : ((u > 0 ? half : -half) - o) / u)
+      return Math.min(axis(px, ux, r.hw), axis(py, uy, r.hh))
+    }
+    const us = exit(sr, dx, dy)
+    const ut = exit(tr, -dx, -dy)
+    sx = sr.cx + px + dx * us
+    sy = sr.cy + py + dy * us
+    tx = tr.cx + px - dx * ut
+    ty = tr.cy + py - dy * ut
   }
 
-  const [path, lx, ly] = getStraightPath({ sourceX: sx, sourceY: sy, targetX: tx, targetY: ty })
+  const [path, mx, my] = getStraightPath({ sourceX: sx, sourceY: sy, targetX: tx, targetY: ty })
+  let lx = mx
+  let ly = my
+  if (data.hasReverse && data.label) {
+    // Keep the label on its line, but slide it along the line (towards its own source) until it clears the
+    // opposite edge's label. The two parallel lines are 28px apart.
+    const len = Math.hypot(tx - sx, ty - sy) || 1
+    const dx = (tx - sx) / len
+    const dy = (ty - sy) / len
+    const w = data.label.length * 7 + 20
+    const h = 26
+    let gap = 0
+    while (
+      gap < len * 0.6 &&
+      Math.abs(-dy * 28 + dx * gap) < w &&
+      Math.abs(dx * 28 + dy * gap) < h
+    ) {
+      gap += 2
+    }
+    lx -= (dx * gap) / 2
+    ly -= (dy * gap) / 2
+  }
   return (
     <>
       <BaseEdge
         id={id}
         path={path}
         markerEnd={markerEnd}
-        interactionWidth={16}
+        interactionWidth={data.hasReverse ? 12 : 16}
         className={selected ? 'edge-selected' : undefined}
         style={{
           strokeDasharray: edgeDash(data.type),
