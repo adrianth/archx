@@ -101,6 +101,33 @@ export function Sidebar({ arch, selection, onNavigate, onClose }: Props) {
       </section>
     ) : null
 
+  const connectionLists = (outgoing: { id: string }[], incoming: { id: string }[]) => (
+    <>
+      {outgoing.length > 0 && (
+        <section>
+          <h3>Outgoing connections</h3>
+          {outgoing.map((x) => connectionRow(x.id))}
+        </section>
+      )}
+      {incoming.length > 0 && (
+        <section>
+          <h3>Incoming connections</h3>
+          {incoming.map((x) => connectionRow(x.id))}
+        </section>
+      )}
+    </>
+  )
+
+  const moreDetails = (id: string, children: ReactNode) => (
+    <details className="more-details">
+      <summary>Details</summary>
+      <Field label="ID">
+        <code className="id">{id}</code>
+      </Field>
+      {children}
+    </details>
+  )
+
   const common = (e: Described) => (
     <>
       {e.description && <p className="description">{e.description}</p>}
@@ -129,26 +156,20 @@ export function Sidebar({ arch, selection, onNavigate, onClose }: Props) {
     body = (
       <>
         {common(c)}
-        {c.container && <Field label="Container">{link(c.container)}</Field>}
         {c.technology.length > 0 && (
           <Field label="Technology">
             <Chips items={c.technology} />
           </Field>
         )}
-        {outgoing.length > 0 && (
-          <section>
-            <h3>Outgoing connections</h3>
-            {outgoing.map((x) => connectionRow(x.id))}
-          </section>
-        )}
-        {incoming.length > 0 && (
-          <section>
-            <h3>Incoming connections</h3>
-            {incoming.map((x) => connectionRow(x.id))}
-          </section>
-        )}
         {references(c)}
         {metadata(c)}
+        {moreDetails(
+          c.id,
+          <>
+            {c.container && <Field label="Container">{link(c.container)}</Field>}
+            {connectionLists(outgoing, incoming)}
+          </>,
+        )}
       </>
     )
   } else if (arch.containers[selection.id]) {
@@ -161,25 +182,19 @@ export function Sidebar({ arch, selection, onNavigate, onClose }: Props) {
     body = (
       <>
         {common(c)}
-        <section>
-          <h3>Components ({members.length})</h3>
-          {members.length === 0 && <div className="note">No components belong to this container.</div>}
-          {members.map((m) => link(m.id))}
-        </section>
-        {outgoing.length > 0 && (
-          <section>
-            <h3>Outgoing connections</h3>
-            {outgoing.map((x) => connectionRow(x.id))}
-          </section>
-        )}
-        {incoming.length > 0 && (
-          <section>
-            <h3>Incoming connections</h3>
-            {incoming.map((x) => connectionRow(x.id))}
-          </section>
-        )}
         {references(c)}
         {metadata(c)}
+        {moreDetails(
+          c.id,
+          <>
+            <section>
+              <h3>Components ({members.length})</h3>
+              {members.length === 0 && <div className="note">No components belong to this container.</div>}
+              {members.map((m) => link(m.id))}
+            </section>
+            {connectionLists(outgoing, incoming)}
+          </>,
+        )}
       </>
     )
   } else if (arch.connections[selection.id]) {
@@ -189,12 +204,17 @@ export function Sidebar({ arch, selection, onNavigate, onClose }: Props) {
     body = (
       <>
         {common(c)}
-        <Field label="From">{c.from ? link(c.from) : <span className="muted">not set</span>}</Field>
-        <Field label="To">{c.to ? link(c.to) : <span className="muted">not set</span>}</Field>
         {c.type && <Field label="Type">{c.type}</Field>}
         {c.protocol && <Field label="Protocol">{c.protocol}</Field>}
         {references(c)}
         {metadata(c)}
+        {moreDetails(
+          c.id,
+          <>
+            <Field label="From">{c.from ? link(c.from) : <span className="muted">not set</span>}</Field>
+            <Field label="To">{c.to ? link(c.to) : <span className="muted">not set</span>}</Field>
+          </>,
+        )}
       </>
     )
   } else {
@@ -208,7 +228,6 @@ export function Sidebar({ arch, selection, onNavigate, onClose }: Props) {
         <div>
           <h2>{title}</h2>
           {subtitle && <div className="muted">{subtitle}</div>}
-          {selection.type === 'entity' && <code className="id">{selection.id}</code>}
         </div>
         <button className="close" onClick={onClose} title="Close">
           ✕

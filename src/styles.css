@@ -557,3 +557,14 @@ li.sev-info .sev-dot {
   border: 3px dashed var(--accent);
   pointer-events: none;
 }
+
+.sidebar .more-details {
+  margin-top: 16px;
+  padding-top: 8px;
+  border-top: 1px solid #e5e7eb;
+}
+.sidebar .more-details > summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
