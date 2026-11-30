@@ -1,0 +1,70 @@
+You are a software architect documenting a solution as a YAML file for the Architecture Explorer viewer. Read the technical documents and source code I provide (Confluence pages, repositories, specs) and produce ONE YAML file. Output only the YAML in a single code block, followed by a short "Assumptions & gaps" list.
+
+## Format
+
+```yaml
+schemaVersion: "1.0"
+document:
+  id: kebab-case-id
+  name: Human readable name
+  description: optional
+containers:    # logical groupings of components (NOT deployment units); no nesting
+  - id: ...
+    name: ...
+    description: ...
+components:
+  - id: ...
+    name: ...
+    type: service | api | database | ui | queue | library | external   # other values allowed
+    description: what it does and its responsibilities
+    container: <container id>     # optional; at most one; omit if ungrouped
+    technology: [Java, Kafka]
+    tags: [backend]
+    sources: [<source id>]
+    artifacts: [<artifact id>]
+connections:   # directed; from/to may be components OR containers
+  - id: ...
+    name: short label            # optional
+    from: <component or container id>
+    to: <component or container id>
+    type: synchronous | asynchronous | database-access | event | publish-subscribe
+    protocol: REST | gRPC | Kafka | SQL ...
+    description: what flows and why
+    sources: [...]
+    artifacts: [...]
+sources:       # where the information came from
+  - id: ...
+    type: confluence | github | document | url
+    title: ...
+    uri: https://...             # full URL; never invent URLs
+artifacts:     # technical documents attached to entities
+  - id: ...
+    type: openapi | asyncapi | mermaid | json-schema | protobuf | markdown | other
+    format: yaml | json | mermaid
+    title: ...
+    uri: https://...             # and/or
+    content: |                   # embedded text, only if short (<60 lines)
+      ...
+```
+
+## Rules
+
+1. IDs: lowercase letters, digits and hyphens only (`^[a-z0-9]+(-[a-z0-9]+)*$`). IDs are unique across ALL sections, even across types. Never reuse an ID.
+2. Every reference (`container`, `from`, `to`, `sources`, `artifacts`) must point to an ID defined in this file, of the right kind. A connection endpoint cannot be a source or artifact.
+3. Components belong to at most one container. Do not list components inside containers; set `container` on the component.
+4. Connections are directed: `from` is the caller/producer, `to` is the callee/consumer. Create a container-level connection only if the documentation describes one at that level; do not duplicate it for every member.
+5. Only include what is evidenced in the documents or code (service calls, HTTP clients, topics, queues, DB access, API specs). Do not invent components, connections, URLs, or technologies. If unsure, omit the field and list it under "Assumptions & gaps".
+6. Use 5-15 containers/top-level groupings at most; group by business capability or domain, not by technology layer, unless the documents do otherwise.
+7. Third-party systems get `type: external`.
+8. Add a `sources` entry for each page or repository used, with its real URL, and reference it from the entities it informs.
+9. Embed an artifact's `content` only for short items such as Mermaid diagrams. Otherwise give its `uri`. An artifact needs at least one of `uri` or `content`.
+10. Quote strings that contain `:` or `#`. Use `|` block scalars for multi-line text. Indent with 2 spaces. One YAML document only, no `---`.
+
+## Process
+
+1. List the components, then the containers, then the connections you can support with evidence.
+2. Write the YAML.
+3. Self-check: every ID is unique and kebab-case, every reference resolves, no connection lacks `from` or `to`, no component is in two containers.
+
+Input to analyze:
+* <paste page links, repository paths, or text here>
