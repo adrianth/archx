@@ -1,0 +1,232 @@
+schemaVersion: "1.0"
+
+document:
+  id: retail-platform
+  name: Online Retail Platform
+  description: Sample architecture for exploring the viewer
+  version: "1.0"
+
+containers:
+  - id: customer-management
+    name: Customer Management
+    description: Logical grouping for customer-related capabilities
+    sources: [customer-domain-design]
+  - id: order-fulfillment
+    name: Order Fulfillment
+    description: Everything needed to take an order from checkout to delivery
+  - id: data-platform
+    name: Data Platform
+    description: Analytics and reporting capabilities
+
+components:
+  - id: web-app
+    name: Web Storefront
+    type: ui
+    description: Customer-facing single page application
+    technology: [React, TypeScript]
+    tags: [frontend]
+  - id: api-gateway
+    name: API Gateway
+    type: api
+    description: Single entry point for all client traffic
+    technology: [Kong]
+    artifacts: [gateway-openapi]
+
+  - id: customer-service
+    name: Customer Service
+    type: service
+    description: Manages customer profiles and lifecycle events
+    container: customer-management
+    technology: [Node.js, DynamoDB]
+    tags: [backend, customer]
+    sources: [customer-service-design, customer-service-repository]
+    artifacts: [customer-service-flow]
+  - id: customer-db
+    name: Customer Database
+    type: database
+    container: customer-management
+    technology: [DynamoDB]
+  - id: preferences-service
+    name: Preferences Service
+    type: service
+    container: customer-management
+    technology: [Go]
+
+  - id: order-service
+    name: Order Service
+    type: service
+    description: Accepts and tracks orders
+    container: order-fulfillment
+    technology: [Java, Spring Boot]
+    artifacts: [order-event-schema]
+  - id: order-queue
+    name: Order Events
+    type: queue
+    container: order-fulfillment
+    technology: [Kafka]
+  - id: inventory-service
+    name: Inventory Service
+    type: service
+    container: order-fulfillment
+    technology: [Java]
+  - id: shipping-service
+    name: Shipping Service
+    type: service
+    container: order-fulfillment
+    technology: [Python]
+
+  - id: event-collector
+    name: Event Collector
+    type: service
+    container: data-platform
+  - id: data-warehouse
+    name: Data Warehouse
+    type: database
+    container: data-platform
+    technology: [Snowflake]
+  - id: reporting-ui
+    name: Reporting Dashboards
+    type: ui
+    container: data-platform
+
+  - id: payment-provider
+    name: Payment Provider
+    type: external
+    description: Third-party payment processor
+    metadata:
+      vendor: Example Pay
+      criticality: high
+
+connections:
+  - id: web-to-gateway
+    name: HTTPS calls
+    from: web-app
+    to: api-gateway
+    type: synchronous
+    protocol: REST
+  - id: gateway-to-customer
+    from: api-gateway
+    to: customer-service
+    type: synchronous
+    protocol: REST
+  - id: gateway-to-order
+    from: api-gateway
+    to: order-service
+    type: synchronous
+    protocol: REST
+  - id: customer-to-db
+    from: customer-service
+    to: customer-db
+    type: database-access
+    protocol: DynamoDB
+  - id: customer-to-preferences
+    from: customer-service
+    to: preferences-service
+    type: synchronous
+    protocol: gRPC
+  - id: order-to-customer
+    name: Look up customer
+    from: order-service
+    to: customer-service
+    type: synchronous
+    protocol: REST
+  - id: order-to-queue
+    name: Publish order events
+    from: order-service
+    to: order-queue
+    type: asynchronous
+    protocol: Kafka
+    artifacts: [order-event-schema]
+    sources: [order-event-design]
+  - id: queue-to-inventory
+    from: order-queue
+    to: inventory-service
+    type: asynchronous
+    protocol: Kafka
+  - id: queue-to-shipping
+    from: order-queue
+    to: shipping-service
+    type: asynchronous
+    protocol: Kafka
+  - id: order-to-payment
+    name: Charge card
+    from: order-service
+    to: payment-provider
+    type: synchronous
+    protocol: HTTPS
+  - id: shipping-to-payment
+    name: Capture payment
+    from: shipping-service
+    to: payment-provider
+    type: synchronous
+    protocol: HTTPS
+  - id: customer-events-to-data
+    name: Customer events
+    from: customer-management
+    to: event-collector
+    type: asynchronous
+    protocol: Kafka
+    description: Container-level connection, drawn even when Customer Management is expanded
+  - id: fulfillment-events-to-data
+    name: Fulfillment events
+    from: order-fulfillment
+    to: data-platform
+    type: asynchronous
+    protocol: Kafka
+  - id: collector-to-warehouse
+    from: event-collector
+    to: data-warehouse
+    type: database-access
+    protocol: JDBC
+  - id: reporting-to-warehouse
+    from: reporting-ui
+    to: data-warehouse
+    type: database-access
+    protocol: SQL
+
+sources:
+  - id: customer-domain-design
+    type: confluence
+    title: Customer Domain Architecture
+    uri: https://example.atlassian.net/wiki/spaces/ARCH/pages/12345
+  - id: customer-service-design
+    type: confluence
+    title: Customer Service Technical Design
+    uri: https://example.atlassian.net/wiki/spaces/ARCH/pages/12346
+  - id: customer-service-repository
+    type: github
+    title: Customer Service Repository
+    uri: https://github.com/example/customer-service
+  - id: order-event-design
+    type: document
+    title: Order Event Integration Design
+    uri: ./documents/order-event-design.pdf
+
+artifacts:
+  - id: gateway-openapi
+    type: openapi
+    format: yaml
+    title: Gateway API
+    content: |
+      openapi: 3.1.0
+      info:
+        title: Gateway API
+        version: 1.0.0
+      paths:
+        /customers/{id}:
+          get:
+            summary: Fetch a customer
+  - id: order-event-schema
+    type: json-schema
+    format: json
+    title: Order Event Schema
+    uri: ./schemas/order-event.json
+  - id: customer-service-flow
+    type: mermaid
+    format: mermaid
+    title: Customer Service Internal Flow
+    content: |
+      flowchart TD
+        A[Receive Request] --> B[Validate Customer]
+        B --> C[Update Profile]
+        C --> D[Publish Event]

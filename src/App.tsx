@@ -1,0 +1,231 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ReactFlowProvider } from '@xyflow/react'
+import { parseArchitecture } from './parse'
+import { collapsibleContainers } from './graph'
+import { LAYOUTS, type LayoutKind } from './layout'
+import { ActionsContext, type Actions, type Selection } from './context'
+import { canExport, downloadExport, readEmbeddedPayload, type ExportPayload } from './exporter'
+import { Diagram, type FocusRequest } from './components/Diagram'
+import { Sidebar } from './components/Sidebar'
+import { DiagnosticsPanel } from './components/DiagnosticsPanel'
+import { Search } from './components/Search'
+import sampleYaml from './sample.yaml?raw'
+
+const embedded: ExportPayload | null = readEmbeddedPayload()
+
+interface Loaded {
+  fileName: string
+  yaml: string
+}
+
+export default function App() {
+  const [loaded, setLoaded] = useState<Loaded | null>(embedded ? { fileName: embedded.fileName, yaml: embedded.yaml } : null)
+  const [layout, setLayout] = useState<LayoutKind>(embedded?.view.layout ?? 'layered-down')
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set(embedded?.view.collapsed ?? []))
+  const [selection, setSelection] = useState<Selection | null>(null)
+  const [focus, setFocus] = useState<FocusRequest | null>(null)
+  const [dragging, setDragging] = useState(false)
+  const fileInput = useRef<HTMLInputElement>(null)
+
+  const result = useMemo(() => (loaded ? parseArchitecture(loaded.yaml) : null), [loaded])
+  const arch = result?.architecture ?? null
+
+  const loadText = useCallback((fileName: string, yaml: string) => {
+    setLoaded({ fileName, yaml })
+    setSelection(null)
+    setCollapsed(new Set())
+    setFocus(null)
+  }, [])
+
+  const loadFile = useCallback(
+    async (file: File) => loadText(file.name, await file.text()),
+    [loadText],
+  )
+
+  const actions = useMemo<Actions>(
+    () => ({
+      toggleContainer: (id) =>
+        setCollapsed((prev) => {
+          const next = new Set(prev)
+          if (!next.delete(id)) next.add(id)
+          return next
+        }),
+      selectEdge: (edgeId, connectionIds, source, target) =>
+        setSelection(
+          connectionIds.length === 1
+            ? { type: 'entity', id: connectionIds[0] }
+            : { type: 'bundle', edgeId, connectionIds, source, target },
+        ),
+    }),
+    [],
+  )
+
+  // Selects an entity from anywhere in the UI, revealing it if it is hidden in a collapsed container.
+  const navigate = useCallback(
+    (id: string) => {
+      if (!arch) return
+      let ids = [id]
+      const conn = arch.connections[id]
+      if (conn) {
+        // A connection is shown between whatever its endpoints currently look like; do not expand anything.
+        const visible = (x: string) => {
+          const c = arch.components[x]?.container
+          return c && collapsed.has(c) ? c : x
+        }
+        ids = [conn.from, conn.to].filter((x): x is string => !!x).map(visible)
+      } else {
+        const container = arch.components[id]?.container
+        if (container && collapsed.has(container)) {
+          setCollapsed((prev) => {
+            const next = new Set(prev)
+            next.delete(container)
+            return next
+          })
+        }
+      }
+      setSelection({ type: 'entity', id })
+      setFocus((f) => ({ ids, nonce: (f?.nonce ?? 0) + 1 }))
+    },
+    [arch, collapsed],
+  )
+
+  useEffect(() => {
+    if (embedded) return
+    const prevent = (e: DragEvent) => e.preventDefault()
+    window.addEventListener('dragover', prevent)
+    window.addEventListener('drop', prevent)
+    return () => {
+      window.removeEventListener('dragover', prevent)
+      window.removeEventListener('drop', prevent)
+    }
+  }, [])
+
+  const title = arch?.document?.name ?? loaded?.fileName ?? 'Architecture Explorer'
+
+  const exportHtml = () => {
+    if (!loaded) return
+    const base = (arch?.document?.id ?? loaded.fileName.replace(/\.[^.]+$/, '')) || 'architecture'
+    downloadExport(
+      { fileName: loaded.fileName, yaml: loaded.yaml, view: { layout, collapsed: [...collapsed] } },
+      title,
+      base,
+    )
+  }
+
+  const containers = arch ? collapsibleContainers(arch) : []
+
+  return (
+    <ActionsContext.Provider value={actions}>
+      <div
+        className={`app${dragging ? ' dragging' : ''}`}
+        onDragEnter={() => !embedded && setDragging(true)}
+        onDragLeave={(e) => e.currentTarget === e.target && setDragging(false)}
+        onDrop={(e) => {
+          if (embedded) return
+          e.preventDefault()
+          setDragging(false)
+          const file = e.dataTransfer.files[0]
+          if (file) void loadFile(file)
+        }}
+      >
+        <header className="toolbar">
+          <strong className="app-title" title={loaded?.fileName}>
+            {title}
+          </strong>
+          {arch && (
+            <>
+              <Search arch={arch} onPick={navigate} />
+              <label className="control">
+                Layout
+                <select value={layout} onChange={(e) => setLayout(e.target.value as LayoutKind)}>
+                  {LAYOUTS.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button disabled={containers.length === 0} onClick={() => setCollapsed(new Set())}>
+                Expand all
+              </button>
+              <button disabled={containers.length === 0} onClick={() => setCollapsed(new Set(containers))}>
+                Collapse all
+              </button>
+            </>
+          )}
+          <span className="spacer" />
+          {!embedded && (
+            <>
+              <input
+                ref={fileInput}
+                type="file"
+                accept=".yaml,.yml,text/yaml"
+                hidden
+                onChange={(e) => {
+                  const f = e.target.files?.[0]
+                  if (f) void loadFile(f)
+                  e.target.value = ''
+                }}
+              />
+              <button onClick={() => fileInput.current?.click()}>{loaded ? 'Replace YAML…' : 'Open YAML…'}</button>
+              {loaded && (
+                <button
+                  className="primary"
+                  disabled={!arch || !canExport}
+                  title={canExport ? 'Download a standalone HTML file' : 'Available in the production build (npm run build)'}
+                  onClick={exportHtml}
+                >
+                  Export HTML
+                </button>
+              )}
+            </>
+          )}
+        </header>
+
+        <main className="main">
+          {arch ? (
+            <>
+              <ReactFlowProvider>
+                <Diagram
+                  arch={arch}
+                  collapsed={collapsed}
+                  layout={layout}
+                  selection={selection}
+                  focus={focus}
+                  onSelect={setSelection}
+                />
+              </ReactFlowProvider>
+              {selection && (
+                <Sidebar arch={arch} selection={selection} onNavigate={navigate} onClose={() => setSelection(null)} />
+              )}
+            </>
+          ) : (
+            <div className="empty">
+              <h1>Architecture Explorer</h1>
+              <p>Drop a YAML architecture file here, or open one to explore it.</p>
+              <div className="empty-actions">
+                <button className="primary" onClick={() => fileInput.current?.click()}>
+                  Open YAML…
+                </button>
+                <button onClick={() => loadText('sample.yaml', sampleYaml)}>Load sample</button>
+              </div>
+              {result && result.diagnostics.length > 0 && (
+                <ul className="empty-errors">
+                  {result.diagnostics.map((d, i) => (
+                    <li key={i}>
+                      {d.message}
+                      {d.line !== undefined && ` (line ${d.line}, col ${d.column})`}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </main>
+
+        {result && arch && <DiagnosticsPanel diagnostics={result.diagnostics} arch={arch} onNavigate={navigate} />}
+        {dragging && <div className="drop-overlay">Drop YAML file to open</div>}
+      </div>
+    </ActionsContext.Provider>
+  )
+}

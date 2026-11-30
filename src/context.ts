@@ -1,0 +1,15 @@
+import { createContext, useContext } from 'react'
+
+export type Selection = { type: 'entity'; id: string } | { type: 'bundle'; edgeId: string; connectionIds: string[]; source: string; target: string }
+
+export interface Actions {
+  toggleContainer: (id: string) => void
+  selectEdge: (edgeId: string, connectionIds: string[], source: string, target: string) => void
+}
+
+export const ActionsContext = createContext<Actions>({
+  toggleContainer: () => {},
+  selectEdge: () => {},
+})
+
+export const useActions = () => useContext(ActionsContext)

@@ -1,0 +1,194 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Background,
+  Controls,
+  MarkerType,
+  ReactFlow,
+  useEdgesState,
+  useNodesState,
+  useReactFlow,
+  type Edge,
+  type Node,
+} from '@xyflow/react'
+import type { Architecture } from '../model'
+import { displayName } from '../model'
+import { projectGraph } from '../graph'
+import { computeLayout, type LayoutKind } from '../layout'
+import type { Selection } from '../context'
+import { ComponentNode, ContainerNode, type ComponentData, type ContainerData } from './nodes'
+import { FloatingEdge, type FloatingEdgeData } from './FloatingEdge'
+
+const nodeTypes = { component: ComponentNode, container: ContainerNode }
+const edgeTypes = { floating: FloatingEdge }
+
+export interface FocusRequest {
+  ids: string[]
+  nonce: number
+}
+
+interface Props {
+  arch: Architecture
+  collapsed: ReadonlySet<string>
+  layout: LayoutKind
+  selection: Selection | null
+  focus: FocusRequest | null
+  onSelect: (s: Selection | null) => void
+}
+
+type FlowNode = Node<ComponentData | ContainerData>
+type FlowEdge = Edge<FloatingEdgeData>
+
+export function Diagram({ arch, collapsed, layout, selection, focus, onSelect }: Props) {
+  const { fitView } = useReactFlow()
+  const [nodes, setNodes, onNodesChange] = useNodesState<FlowNode>([])
+  const [edges, setEdges, onEdgesChange] = useEdgesState<FlowEdge>([])
+  const [animate, setAnimate] = useState(false)
+  const graph = useMemo(() => projectGraph(arch, collapsed), [arch, collapsed])
+
+  const fitAllNext = useRef(true)
+  const layoutPending = useRef(false)
+  const focusRef = useRef<FocusRequest | null>(null)
+  const runId = useRef(0)
+
+  useEffect(() => {
+    fitAllNext.current = true
+  }, [arch, layout])
+
+  const applyFocus = useCallback(
+    (req: FocusRequest) => {
+      void fitView({ nodes: req.ids.map((id) => ({ id })), duration: 500, maxZoom: 1.1, padding: 0.8 })
+    },
+    [fitView],
+  )
+
+  useEffect(() => {
+    const id = ++runId.current
+    layoutPending.current = true
+    computeLayout(graph.nodes, graph.edges, layout)
+      .then((boxes) => {
+        if (id !== runId.current) return
+        const fNodes: FlowNode[] = graph.nodes.flatMap((n): FlowNode[] => {
+          const box = boxes.get(n.id)
+          if (!box) return []
+          const base = {
+            id: n.id,
+            position: { x: box.x, y: box.y },
+            width: box.width,
+            height: box.height,
+            parentId: n.parentId,
+            extent: n.parentId ? ('parent' as const) : undefined,
+          }
+          if (n.kind === 'container') {
+            const c = arch.containers[n.id]
+            return [
+              {
+                ...base,
+                type: 'container',
+                zIndex: 0,
+                data: { label: displayName(c), collapsed: !!n.collapsed, memberCount: n.memberCount ?? 0 },
+              },
+            ]
+          }
+          const c = arch.components[n.id]
+          return [
+            {
+              ...base,
+              type: 'component',
+              zIndex: 10,
+              data: { label: displayName(c), type: c.type, technology: c.technology.join(', ') },
+            },
+          ]
+        })
+        const fEdges: FlowEdge[] = graph.edges.map((e) => ({
+          id: e.id,
+          source: e.source,
+          target: e.target,
+          type: 'floating',
+          zIndex: 5,
+          markerEnd: { type: MarkerType.ArrowClosed, width: 18, height: 18, color: 'var(--edge)' },
+          data: {
+            label: e.label,
+            type: e.type,
+            connectionIds: e.connectionIds,
+            hasReverse: e.hasReverse,
+            bundled: e.connectionIds.length > 1,
+          },
+        }))
+        setAnimate(true)
+        setNodes(fNodes)
+        setEdges(fEdges)
+        layoutPending.current = false
+        setTimeout(() => {
+          if (id !== runId.current) return
+          if (fitAllNext.current) {
+            fitAllNext.current = false
+            void fitView({ duration: 500, padding: 0.15 })
+          } else if (focusRef.current) {
+            applyFocus(focusRef.current)
+          }
+          focusRef.current = null
+        }, 60)
+        setTimeout(() => setAnimate(false), 700)
+      })
+      .catch((err) => {
+        console.error('Layout failed', err)
+        layoutPending.current = false
+      })
+  }, [graph, layout, arch, fitView, applyFocus, setNodes, setEdges])
+
+  useEffect(() => {
+    if (!focus) return
+    focusRef.current = focus
+    if (!layoutPending.current) {
+      applyFocus(focus)
+      focusRef.current = null
+    }
+  }, [focus, applyFocus])
+
+  const selectedIds = useMemo(() => {
+    if (!selection) return new Set<string>()
+    return new Set(selection.type === 'entity' ? [selection.id] : [selection.edgeId])
+  }, [selection])
+
+  const renderNodes = useMemo(
+    () => nodes.map((n) => (!!n.selected === selectedIds.has(n.id) ? n : { ...n, selected: selectedIds.has(n.id) })),
+    [nodes, selectedIds],
+  )
+  const renderEdges = useMemo(
+    () =>
+      edges.map((e) => {
+        const selected =
+          selection?.type === 'bundle'
+            ? selection.edgeId === e.id
+            : selection?.type === 'entity' && !!e.data?.connectionIds.includes(selection.id)
+        return !!e.selected === selected ? e : { ...e, selected }
+      }),
+    [edges, selection],
+  )
+
+  return (
+    <div className={`diagram${animate ? ' animate' : ''}`}>
+      <ReactFlow
+        nodes={renderNodes}
+        edges={renderEdges}
+        nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
+        onNodesChange={onNodesChange}
+        onEdgesChange={onEdgesChange}
+        onNodeClick={(_, n) => onSelect({ type: 'entity', id: n.id })}
+        onEdgeClick={(_, e) => {
+          const ids = (e.data as FloatingEdgeData).connectionIds
+          onSelect(ids.length === 1 ? { type: 'entity', id: ids[0] } : { type: 'bundle', edgeId: e.id, connectionIds: ids, source: e.source, target: e.target })
+        }}
+        onPaneClick={() => onSelect(null)}
+        nodesConnectable={false}
+        minZoom={0.1}
+        maxZoom={2}
+        proOptions={{ hideAttribution: true }}
+      >
+        <Background gap={24} />
+        <Controls showInteractive={false} />
+      </ReactFlow>
+    </div>
+  )
+}

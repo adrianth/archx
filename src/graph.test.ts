@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest'
+import { parseArchitecture } from './parse'
+import { projectGraph } from './graph'
+
+const arch = parseArchitecture(`schemaVersion: "1.0"
+document: {id: d, name: D}
+containers:
+  - id: c1
+  - id: c2
+components:
+  - {id: a, container: c1}
+  - {id: b, container: c1}
+  - {id: x, container: c2}
+  - {id: loose}
+connections:
+  - {id: a-b, from: a, to: b}
+  - {id: a-x, from: a, to: x, name: first}
+  - {id: b-x, from: b, to: x}
+  - {id: x-a, from: x, to: a}
+  - {id: c1-loose, from: c1, to: loose}
+  - {id: loose-a, from: loose, to: a, protocol: REST}
+  - {id: self, from: a, to: a}
+`).architecture!
+
+const edgeBetween = (g: ReturnType<typeof projectGraph>, s: string, t: string) =>
+  g.edges.find((e) => e.source === s && e.target === t)
+
+describe('projectGraph', () => {
+  it('shows members and all connections when nothing is collapsed', () => {
+    const g = projectGraph(arch, new Set())
+    expect(g.nodes.map((n) => n.id).sort()).toEqual(['a', 'b', 'c1', 'c2', 'loose', 'x'])
+    expect(g.nodes.find((n) => n.id === 'a')?.parentId).toBe('c1')
+    expect(edgeBetween(g, 'a', 'b')).toBeDefined()
+    expect(edgeBetween(g, 'c1', 'loose')).toBeDefined() // explicit container-level connection
+    expect(g.edges.some((e) => e.connectionIds.includes('self'))).toBe(false)
+  })
+
+  it('hides members of a collapsed container and its internal connections', () => {
+    const g = projectGraph(arch, new Set(['c1']))
+    expect(g.nodes.map((n) => n.id)).not.toContain('a')
+    expect(g.nodes.find((n) => n.id === 'c1')).toMatchObject({ collapsed: true, memberCount: 2 })
+    expect(g.edges.some((e) => e.connectionIds.includes('a-b'))).toBe(false)
+  })
+
+  it('re-routes connections to the collapsed container and bundles parallel ones', () => {
+    const g = projectGraph(arch, new Set(['c1']))
+    const bundle = edgeBetween(g, 'c1', 'x')!
+    expect(bundle.connectionIds.sort()).toEqual(['a-x', 'b-x'])
+    expect(bundle.label).toBe('2 connections')
+    expect(edgeBetween(g, 'loose', 'c1')).toMatchObject({ connectionIds: ['loose-a'], label: 'REST' })
+    expect(edgeBetween(g, 'x', 'c1')?.hasReverse).toBe(true)
+    expect(edgeBetween(g, 'c1', 'x')?.hasReverse).toBe(true)
+  })
+})
