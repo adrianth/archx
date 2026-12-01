@@ -4,12 +4,15 @@ A web viewer that turns an architecture described in a YAML file into an interac
 
 ## Language
 
+**Queue**, **Topic**, **Stream**:
+Messaging component types. A queue is point-to-point and removes messages once consumed (e.g. SQS). A topic is publish/subscribe fan-out (e.g. SNS, Kafka topics). A stream is an ordered, replayable log (e.g. Kinesis). The product goes in `technology`.
+
 **Container**:
 A logical or visual grouping of components. Not a runtime, deployment or C4 container.
 _Avoid_: Group, boundary, subsystem
 
 **Component**:
-An architectural building block such as a service, API, database, storage (e.g. object/file store) or queue. Belongs to at most one container.
+An architectural building block such as a service, API, database, storage (e.g. object/file store), queue, topic or stream. Belongs to at most one container.
 _Avoid_: Node, service, module
 
 **Connection**:

@@ -15,7 +15,7 @@ containers:    # logical groupings of components (NOT deployment units); no nest
 components:
   - id: ...
     name: ...
-    type: service | api | database | storage | ui | queue | library | external   # other values allowed
+    type: service | api | database | storage | ui | queue | topic | stream | library | external   # other values allowed
     description: what it does and its responsibilities
     container: <container id>     # optional; at most one; omit if ungrouped
     technology: [Java, Kafka]
@@ -55,6 +55,7 @@ artifacts:     # technical documents attached to entities
 4. Connections are directed: `from` is the caller/producer, `to` is the callee/consumer. Create a container-level connection only if the documentation describes one at that level; do not duplicate it for every member.
 5. Only include what is evidenced in the documents or code (service calls, HTTP clients, topics, queues, DB access, API specs). Do not invent components, connections, URLs, or technologies. If unsure, omit the field and list it under "Assumptions & gaps".
 6. Use 5-15 containers/top-level groupings at most; group by business capability or domain, not by technology layer, unless the documents do otherwise.
+6a. Messaging types: `queue` = point-to-point, consumed messages are removed (SQS, RabbitMQ); `topic` = publish/subscribe fan-out (SNS, Kafka topics); `stream` = ordered, replayable shard/partition log (Kinesis). Put the product in `technology`.
 7. Third-party systems get `type: external`.
 8. Add a `sources` entry for each page or repository used, with its real URL, and reference it from the entities it informs.
 9. Embed an artifact's `content` only for short items such as Mermaid diagrams. Otherwise give its `uri`. An artifact needs at least one of `uri` or `content`.

@@ -61,7 +61,7 @@ components:
     artifacts: [order-event-schema]
   - id: order-queue
     name: Order Events
-    type: queue
+    type: topic
     container: order-fulfillment
     technology: [Kafka]
   - id: inventory-service

@@ -222,6 +222,12 @@ select,
 .t-queue {
   --tc: #ec4899;
 }
+.t-topic {
+  --tc: #d946ef;
+}
+.t-stream {
+  --tc: #f97316;
+}
 .t-library {
   --tc: #06b6d4;
 }
