@@ -9,12 +9,15 @@ A logical or visual grouping of components. Not a runtime, deployment or C4 cont
 _Avoid_: Group, boundary, subsystem
 
 **Component**:
-An architectural building block such as a service, API, database or queue. Belongs to at most one container.
+An architectural building block such as a service, API, database, storage (e.g. object/file store) or queue. Belongs to at most one container.
 _Avoid_: Node, service, module
 
 **Connection**:
 A directed relationship from one component or container to another.
 _Avoid_: Edge, link, dependency
+
+**Connection type**:
+How a connection communicates: `synchronous` (solid line), or `asynchronous`, `event` (broker-mediated publish/subscribe) or `batch` (scheduled or file transfer), all drawn dashed. Anything else, including the retired `publish-subscribe` and `database-access`, is flagged with a warning.
 
 **Source**:
 A reference to information that describes an entity, such as a Confluence page or repository.

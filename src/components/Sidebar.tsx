@@ -3,7 +3,7 @@ import type { Architecture, Described } from '../model'
 import { displayName, kindOf } from '../model'
 import type { Selection } from '../context'
 import { ArtifactViewer, UriLine } from './ArtifactViewer'
-import { TYPE_ICONS } from './nodes'
+import { TypeIcon } from '../icons'
 
 interface Props {
   arch: Architecture
@@ -140,7 +140,7 @@ export function Sidebar({ arch, selection, onNavigate, onClose }: Props) {
   )
 
   let title = ''
-  let subtitle: string | undefined
+  let subtitle: ReactNode
   let body: ReactNode = null
 
   if (selection.type === 'bundle') {
@@ -150,7 +150,13 @@ export function Sidebar({ arch, selection, onNavigate, onClose }: Props) {
   } else if (arch.components[selection.id]) {
     const c = arch.components[selection.id]
     title = displayName(c)
-    subtitle = c.type ? `${TYPE_ICONS[c.type] ?? '◇'} ${c.type}` : 'component'
+    subtitle = c.type ? (
+      <span className="subtitle-type">
+        <TypeIcon type={c.type} size={14} /> {c.type}
+      </span>
+    ) : (
+      'component'
+    )
     const outgoing = Object.values(arch.connections).filter((x) => x.from === c.id)
     const incoming = Object.values(arch.connections).filter((x) => x.to === c.id)
     body = (
@@ -204,17 +210,13 @@ export function Sidebar({ arch, selection, onNavigate, onClose }: Props) {
     body = (
       <>
         {common(c)}
+        <Field label="From">{c.from ? link(c.from) : <span className="muted">not set</span>}</Field>
+        <Field label="To">{c.to ? link(c.to) : <span className="muted">not set</span>}</Field>
         {c.type && <Field label="Type">{c.type}</Field>}
         {c.protocol && <Field label="Protocol">{c.protocol}</Field>}
         {references(c)}
         {metadata(c)}
-        {moreDetails(
-          c.id,
-          <>
-            <Field label="From">{c.from ? link(c.from) : <span className="muted">not set</span>}</Field>
-            <Field label="To">{c.to ? link(c.to) : <span className="muted">not set</span>}</Field>
-          </>,
-        )}
+        {moreDetails(c.id, null)}
       </>
     )
   } else {

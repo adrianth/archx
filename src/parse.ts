@@ -15,6 +15,12 @@ import { kindOf } from './model'
 
 const ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
+const CONNECTION_TYPES = ['synchronous', 'asynchronous', 'event', 'batch']
+const REMOVED_CONNECTION_TYPES: Record<string, string> = {
+  'publish-subscribe': 'event',
+  'database-access': 'synchronous',
+}
+
 const str = z.string().nullish()
 const strArr = z.array(z.string()).nullish()
 const meta = z.record(z.string(), z.unknown()).nullish()
@@ -260,6 +266,12 @@ function resolveReferences(arch: Architecture, add: Add) {
     if (!hadTo) add('warning', `Connection "${c.id}" has no "to" endpoint and is not drawn.`, { entityId: c.id })
     if (c.from && c.from === c.to) {
       add('warning', `Connection "${c.id}" connects "${c.from}" to itself and is not drawn.`, { entityId: c.id })
+    }
+    if (c.type !== undefined && !CONNECTION_TYPES.includes(c.type)) {
+      const replacement = REMOVED_CONNECTION_TYPES[c.type]
+      const hint = replacement ? `use "${replacement}" instead` : `expected one of: ${CONNECTION_TYPES.join(', ')}`
+      add('warning', `Connection "${c.id}" has unknown type "${c.type}" (${hint}).`, { entityId: c.id })
+      if (replacement) c.type = replacement
     }
   }
   for (const a of Object.values(arch.artifacts)) {

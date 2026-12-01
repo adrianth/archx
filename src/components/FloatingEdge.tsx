@@ -40,8 +40,7 @@ function borderPoint(r: Rect, tx: number, ty: number): [number, number] {
 }
 
 export const edgeDash = (type?: string): string | undefined => {
-  if (type === 'asynchronous' || type === 'event' || type === 'publish-subscribe') return '7 5'
-  if (type === 'database-access') return '2 4'
+  if (type === 'asynchronous' || type === 'event' || type === 'batch') return '7 5'
   return undefined
 }
 

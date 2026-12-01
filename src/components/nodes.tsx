@@ -1,5 +1,6 @@
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react'
 import { useActions } from '../context'
+import { KNOWN_TYPES, TypeIcon,   UiIcon } from '../icons'
 
 export interface ComponentData extends Record<string, unknown> {
   label: string
@@ -14,18 +15,8 @@ export interface ContainerData extends Record<string, unknown> {
   memberCount: number
 }
 
-export const TYPE_ICONS: Record<string, string> = {
-  service: '⚙',
-  api: '⇄',
-  database: '▤',
-  ui: '▭',
-  queue: '≡',
-  library: '❏',
-  external: '↗',
-}
-
 export const typeClass = (type?: string) =>
-  type && type in TYPE_ICONS ? `t-${type}` : 't-other'
+  type && KNOWN_TYPES.includes(type) ? `t-${type}` : 't-other'
 
 const hiddenHandle = { opacity: 0, pointerEvents: 'none' as const }
 
@@ -42,7 +33,9 @@ export function ComponentNode({ data, selected }: NodeProps<Node<ComponentData>>
   return (
     <div className={`node component ${typeClass(data.type)}${selected ? ' selected' : ''}`}>
       <Handles />
-      <span className="node-icon">{TYPE_ICONS[data.type ?? ''] ?? '◇'}</span>
+      <span className="node-icon">
+        <TypeIcon type={data.type} />
+      </span>
       <div className="node-text">
         <div className="node-title" title={data.label}>
           {data.label}
@@ -68,7 +61,7 @@ export function ContainerNode({ id, data, selected }: NodeProps<Node<ContainerDa
               toggleContainer(id)
             }}
           >
-            {data.collapsed ? '▸' : '▾'}
+            <UiIcon name={data.collapsed ? 'chevron-right' : 'chevron-down'} />
           </button>
         )}
         <span className="node-title" title={data.label}>

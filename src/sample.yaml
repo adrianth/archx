@@ -117,7 +117,7 @@ connections:
   - id: customer-to-db
     from: customer-service
     to: customer-db
-    type: database-access
+    type: synchronous
     protocol: DynamoDB
   - id: customer-to-preferences
     from: customer-service
@@ -176,12 +176,12 @@ connections:
   - id: collector-to-warehouse
     from: event-collector
     to: data-warehouse
-    type: database-access
+    type: synchronous
     protocol: JDBC
   - id: reporting-to-warehouse
     from: reporting-ui
     to: data-warehouse
-    type: database-access
+    type: synchronous
     protocol: SQL
 
 sources:

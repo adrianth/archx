@@ -14,10 +14,11 @@ import {
 import type { Architecture } from '../model'
 import { displayName } from '../model'
 import { projectGraph } from '../graph'
-import { computeLayout, type LayoutKind } from '../layout'
+import { COLLAPSED_SIZE, computeLayout, type LayoutKind } from '../layout'
 import type { Selection } from '../context'
 import { ComponentNode, ContainerNode, type ComponentData, type ContainerData } from './nodes'
 import { FloatingEdge, type FloatingEdgeData } from './FloatingEdge'
+import { UiIcon } from '../icons'
 
 const nodeTypes = { component: ComponentNode, container: ContainerNode }
 const edgeTypes = { floating: FloatingEdge }
@@ -50,6 +51,9 @@ export function Diagram({ arch, collapsed, layout, selection, focus, onSelect }:
   const layoutPending = useRef(false)
   const focusRef = useRef<FocusRequest | null>(null)
   const runId = useRef(0)
+  const nodesRef = useRef<FlowNode[]>([])
+  nodesRef.current = nodes
+  const prevRun = useRef<{ arch: unknown; layout: LayoutKind; collapsed: ReadonlySet<string> } | null>(null)
 
   useEffect(() => {
     fitAllNext.current = true
@@ -64,8 +68,33 @@ export function Diagram({ arch, collapsed, layout, selection, focus, onSelect }:
 
   useEffect(() => {
     const id = ++runId.current
+    const prev = prevRun.current
+    prevRun.current = { arch, layout, collapsed }
+    // Collapsing only: keep existing positions instead of re-running the layout.
+    const onlyCollapsed =
+      prev &&
+      prev.arch === arch &&
+      prev.layout === layout &&
+      collapsed.size > prev.collapsed.size &&
+      [...prev.collapsed].every((c) => collapsed.has(c))
+    const prevBoxes = new Map(nodesRef.current.map((n) => [n.id, n]))
+    const reusable = onlyCollapsed && graph.nodes.every((n) => prevBoxes.has(n.id))
     layoutPending.current = true
-    computeLayout(graph.nodes, graph.edges, layout)
+    const layoutPromise = reusable
+      ? Promise.resolve(
+          new Map(
+            graph.nodes.map((n) => {
+              const p = prevBoxes.get(n.id)!
+              const size =
+                n.kind === 'container' && n.collapsed
+                  ? COLLAPSED_SIZE
+                  : { width: p.width ?? 0, height: p.height ?? 0 }
+              return [n.id, { x: p.position.x, y: p.position.y, ...size }] as const
+            }),
+          ),
+        )
+      : computeLayout(graph.nodes, graph.edges, layout)
+    layoutPromise
       .then((boxes) => {
         if (id !== runId.current) return
         const fNodes: FlowNode[] = graph.nodes.flatMap((n): FlowNode[] => {
@@ -135,7 +164,7 @@ export function Diagram({ arch, collapsed, layout, selection, focus, onSelect }:
         console.error('Layout failed', err)
         layoutPending.current = false
       })
-  }, [graph, layout, arch, fitView, applyFocus, setNodes, setEdges])
+  }, [graph, layout, arch, collapsed, fitView, applyFocus, setNodes, setEdges])
 
   useEffect(() => {
     if (!focus) return
@@ -199,26 +228,16 @@ export function Diagram({ arch, collapsed, layout, selection, focus, onSelect }:
         proOptions={{ hideAttribution: true }}
       >
         <Background gap={24} />
-        <Controls showInteractive={false} showFitView={false}>
+        <Controls showInteractive={false} showFitView={false} showZoom={false}>
           <ControlButton onClick={() => void fitView({ duration: 300, padding: 0.15 })} title="Fit view" aria-label="Fit view">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="7" />
-              <circle cx="12" cy="12" r="1.5" />
-              <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
-            </svg>
+            <UiIcon name="scan" size={23} />
           </ControlButton>
           <ControlButton
             onClick={toggleFullscreen}
             title={isFullscreen ? 'Exit full screen' : 'Full screen'}
             aria-label={isFullscreen ? 'Exit full screen' : 'Full screen'}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              {isFullscreen ? (
-                <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
-              ) : (
-                <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
-              )}
-            </svg>
+            <UiIcon name={isFullscreen ? 'minimize' : 'maximize'} size={23} />
           </ControlButton>
         </Controls>
       </ReactFlow>

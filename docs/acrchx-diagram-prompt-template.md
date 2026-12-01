@@ -15,7 +15,7 @@ containers:    # logical groupings of components (NOT deployment units); no nest
 components:
   - id: ...
     name: ...
-    type: service | api | database | ui | queue | library | external   # other values allowed
+    type: service | api | database | storage | ui | queue | library | external   # other values allowed
     description: what it does and its responsibilities
     container: <container id>     # optional; at most one; omit if ungrouped
     technology: [Java, Kafka]
@@ -27,7 +27,7 @@ connections:   # directed; from/to may be components OR containers
     name: short label            # optional
     from: <component or container id>
     to: <component or container id>
-    type: synchronous | asynchronous | database-access | event | publish-subscribe
+    type: synchronous | asynchronous | event | batch
     protocol: REST | gRPC | Kafka | SQL ...
     description: what flows and why
     sources: [...]

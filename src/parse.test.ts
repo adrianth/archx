@@ -63,6 +63,25 @@ describe('parseArchitecture', () => {
     expect(architecture!.components['Bad_Id']).toBeDefined()
   })
 
+  it('warns on retired and unknown connection types, mapping retired ones', () => {
+    const { architecture, diagnostics } = parseArchitecture(
+      doc(
+        'components:\n  - id: a\n  - id: b\nconnections:\n' +
+          ['publish-subscribe', 'database-access', 'batch', 'smoke-signal']
+            .map((t, i) => `  - id: c${i}\n    from: a\n    to: b\n    type: ${t}\n`)
+            .join(''),
+      ),
+    )
+    expect(architecture!.connections.c0.type).toBe('event')
+    expect(architecture!.connections.c1.type).toBe('synchronous')
+    expect(architecture!.connections.c2.type).toBe('batch')
+    expect(diagnostics.filter((d) => /unknown type/.test(d.message)).map((d) => d.entityId)).toEqual([
+      'c0',
+      'c1',
+      'c3',
+    ])
+  })
+
   it('preserves unknown types and metadata', () => {
     const { architecture } = parseArchitecture(
       doc('components:\n  - id: a\n    type: hologram\n    metadata: {x: {y: 1}}\n'),
