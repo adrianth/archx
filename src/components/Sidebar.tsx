@@ -12,6 +12,23 @@ interface Props {
   onClose: () => void
 }
 
+const SIDEBAR_WIDTH_KEY = 'archx.sidebarWidth'
+const DEFAULT_SIDEBAR_WIDTH = 380
+
+function clampSidebarWidth(width: number) {
+  return Math.min(Math.max(width, 260), window.innerWidth * 0.8)
+}
+
+function loadSidebarWidth() {
+  try {
+    const stored = Number(localStorage.getItem(SIDEBAR_WIDTH_KEY))
+    if (stored > 0) return clampSidebarWidth(stored)
+  } catch {
+    // Storage may be unavailable; fall back to the default.
+  }
+  return DEFAULT_SIDEBAR_WIDTH
+}
+
 function Disclosure({ className, summary, children }: { className: string; summary: ReactNode; children?: ReactNode }) {
   const [open, setOpen] = useState(false)
   return (
@@ -237,13 +254,20 @@ export function Sidebar({ arch, selection, onNavigate, onClose }: Props) {
     body = <div className="note">This entity no longer exists.</div>
   }
 
-  const [width, setWidth] = useState(380)
+  const [width, setWidth] = useState(loadSidebarWidth)
   const startResize = (e: PointerEvent<HTMLDivElement>) => e.currentTarget.setPointerCapture(e.pointerId)
   const onResize = (e: PointerEvent<HTMLDivElement>) => {
     if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
-    setWidth(Math.min(Math.max(window.innerWidth - e.clientX, 260), window.innerWidth * 0.8))
+    setWidth(clampSidebarWidth(window.innerWidth - e.clientX))
   }
-  const endResize = (e: PointerEvent<HTMLDivElement>) => e.currentTarget.releasePointerCapture(e.pointerId)
+  const endResize = (e: PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.releasePointerCapture(e.pointerId)
+    try {
+      localStorage.setItem(SIDEBAR_WIDTH_KEY, String(width))
+    } catch {
+      // Storage may be unavailable (e.g. privacy mode); the width just won't persist.
+    }
+  }
 
   return (
     <aside className="sidebar" style={{ width }}>
