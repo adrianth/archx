@@ -9,11 +9,28 @@
   --container-bg: rgba(59, 108, 246, 0.06);
   --container-border: rgba(59, 108, 246, 0.45);
   --code-bg: #f0f2f6;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23667085' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   color-scheme: light;
 }
 
+:root[data-theme='dark'] {
+  --bg: #12151b;
+  --panel: #1b2029;
+  --text: #e6e9ef;
+  --muted: #98a2b3;
+  --border: #2f3744;
+  --accent: #7ea1ff;
+  --edge: #8a94a6;
+  --container-bg: rgba(126, 161, 255, 0.07);
+  --container-border: rgba(126, 161, 255, 0.45);
+  --code-bg: #232a35;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2398a2b3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  color-scheme: dark;
+}
+
+/* Fallback for the brief window before the theme script runs, or if JS/storage is unavailable. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme]) {
     --bg: #12151b;
     --panel: #1b2029;
     --text: #e6e9ef;
@@ -24,9 +41,11 @@
     --container-bg: rgba(126, 161, 255, 0.07);
     --container-border: rgba(126, 161, 255, 0.45);
     --code-bg: #232a35;
+    --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2398a2b3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     color-scheme: dark;
   }
 }
+
 
 * {
   box-sizing: border-box;
@@ -100,12 +119,29 @@ button.primary {
   gap: 6px;
   color: var(--muted);
 }
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  width: 34px;
+  height: 34px;
+}
 select,
 .search input {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 5px 8px;
+}
+select {
+appearance: none;
+-webkit-appearance: none;
+padding-right: 28px;
+background-image: var(--select-arrow);
+background-repeat: no-repeat;
+background-position: right 9px center;
+background-size: 14px 14px;
 }
 .main {
   position: relative;

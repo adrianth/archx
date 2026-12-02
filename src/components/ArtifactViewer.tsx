@@ -1,37 +1,38 @@
 import { useEffect, useState } from 'react'
 import type { Artifact } from '../model'
+import { useResolvedTheme } from '../theme'
 
-let mermaidReady: Promise<typeof import('mermaid').default> | null = null
+let mermaidModule: Promise<typeof import('mermaid').default> | null = null
+let initializedTheme: 'light' | 'dark' | null = null
 let counter = 0
 
-function loadMermaid() {
-  mermaidReady ??= import('mermaid').then((m) => {
-    m.default.initialize({
-      startOnLoad: false,
-      securityLevel: 'strict',
-      theme: window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'default',
-    })
-    return m.default
-  })
-  return mermaidReady
+async function loadMermaid(theme: 'light' | 'dark') {
+  mermaidModule ??= import('mermaid').then((m) => m.default)
+  const mermaid = await mermaidModule
+  if (initializedTheme !== theme) {
+    mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: theme === 'dark' ? 'dark' : 'default' })
+    initializedTheme = theme
+  }
+  return mermaid
 }
 
 function MermaidView({ source }: { source: string }) {
   const [svg, setSvg] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const theme = useResolvedTheme()
 
   useEffect(() => {
     let cancelled = false
     setSvg(null)
     setError(null)
-    loadMermaid()
+    loadMermaid(theme)
       .then((mermaid) => mermaid.render(`mermaid-${++counter}`, source))
       .then((r) => !cancelled && setSvg(r.svg))
       .catch((e) => !cancelled && setError(e instanceof Error ? e.message : String(e)))
     return () => {
       cancelled = true
     }
-  }, [source])
+  }, [source, theme])
 
   if (error) {
     return (

@@ -9,7 +9,12 @@ import { Diagram, type FocusRequest } from './components/Diagram'
 import { Sidebar } from './components/Sidebar'
 import { DiagnosticsPanel } from './components/DiagnosticsPanel'
 import { Search } from './components/Search'
+import { ThemeContext, useThemeMode, type ThemeMode } from './theme'
+import { UiIcon } from './icons'
 import sampleYaml from './sample.yaml?raw'
+
+const THEME_ICON = { light: 'sun', dark: 'moon' } as const
+const NEXT_THEME: Record<ThemeMode, ThemeMode> = { light: 'dark', dark: 'light' }
 
 const embedded: ExportPayload | null = readEmbeddedPayload()
 
@@ -27,6 +32,7 @@ export default function App() {
   const [focus, setFocus] = useState<FocusRequest | null>(null)
   const [dragging, setDragging] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
+  const [themeMode, setThemeMode] = useThemeMode()
 
   const result = useMemo(() => (loaded ? parseArchitecture(loaded.yaml) : null), [loaded])
   const arch = result?.architecture ?? null
@@ -140,6 +146,7 @@ export default function App() {
   const containers = arch ? collapsibleContainers(arch) : []
 
   return (
+    <ThemeContext.Provider value={themeMode}>
     <ActionsContext.Provider value={actions}>
       <div
         className={`app${dragging ? ' dragging' : ''}`}
@@ -189,6 +196,14 @@ export default function App() {
             </>
           )}
           <span className="spacer" />
+          <button
+            className="theme-toggle"
+            title={`Theme: ${themeMode} (click to change)`}
+            aria-label="Toggle color theme"
+            onClick={() => setThemeMode(NEXT_THEME[themeMode])}
+          >
+            <UiIcon name={THEME_ICON[themeMode]} />
+          </button>
           {!embedded && (
             <>
               <input
@@ -262,5 +277,6 @@ export default function App() {
         {dragging && <div className="drop-overlay">Drop YAML file to open</div>}
       </div>
     </ActionsContext.Provider>
+    </ThemeContext.Provider>
   )
 }
