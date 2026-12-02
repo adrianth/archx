@@ -40,6 +40,8 @@ interface Props {
 // React Flow 13 reads a numeric padding as pixels, so use a string for a screen-relative margin.
 const FIT_PADDING = '1%'
 
+const SELECTED_NODE_Z = 2500
+
 type FlowNode = Node<ComponentData | ContainerData>
 type FlowEdge = Edge<FloatingEdgeData>
 
@@ -183,8 +185,14 @@ export function Diagram({ arch, collapsed, layout, selection, focus, onSelect }:
     return new Set(selection.type === 'entity' ? [selection.id] : [selection.edgeId])
   }, [selection])
 
+  // Edge labels live in a separate layer with z-index up to 2000 (see .edge-label.selected), so the selected node must sit above that.
   const renderNodes = useMemo(
-    () => nodes.map((n) => (!!n.selected === selectedIds.has(n.id) ? n : { ...n, selected: selectedIds.has(n.id) })),
+    () =>
+      nodes.map((n) => {
+        const selected = selectedIds.has(n.id)
+        const zIndex = selected ? SELECTED_NODE_Z : n.zIndex
+        return !!n.selected === selected && n.zIndex === zIndex ? n : { ...n, selected, zIndex }
+      }),
     [nodes, selectedIds],
   )
   const renderEdges = useMemo(
