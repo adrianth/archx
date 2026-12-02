@@ -1,4 +1,4 @@
-import { useState, type PointerEvent, type ReactNode } from 'react'
+import { useState, type PointerEvent, type ReactNode, type SyntheticEvent } from 'react'
 import type { Architecture, Described } from '../model'
 import { displayName, kindOf } from '../model'
 import type { Selection } from '../context'
@@ -16,6 +16,7 @@ interface Props {
 }
 
 const SIDEBAR_WIDTH_KEY = 'archx.sidebarWidth'
+const DETAILS_OPEN_KEY = 'archx.detailsOpen'
 const DEFAULT_SIDEBAR_WIDTH = 380
 
 function clampSidebarWidth(width: number) {
@@ -32,10 +33,39 @@ function loadSidebarWidth() {
   return DEFAULT_SIDEBAR_WIDTH
 }
 
-function Disclosure({ className, summary, children }: { className: string; summary: ReactNode; children?: ReactNode }) {
-  const [open, setOpen] = useState(false)
+function loadOpen(key?: string) {
+  if (!key) return false
+  try {
+    return localStorage.getItem(key) === '1'
+  } catch {
+    return false
+  }
+}
+
+function Disclosure({
+  className,
+  summary,
+  storageKey,
+  children,
+}: {
+  className: string
+  summary: ReactNode
+  storageKey?: string
+  children?: ReactNode
+}) {
+  const [open, setOpen] = useState(() => loadOpen(storageKey))
+  const handleToggle = (e: SyntheticEvent<HTMLDetailsElement>) => {
+    const next = e.currentTarget.open
+    setOpen(next)
+    if (!storageKey) return
+    try {
+      localStorage.setItem(storageKey, next ? '1' : '0')
+    } catch {
+      // Storage may be unavailable; state just won't persist.
+    }
+  }
   return (
-    <details className={className} onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <details className={className} open={open} onToggle={handleToggle}>
       <summary className="disclosure-summary">
         <UiIcon name={open ? 'chevron-down' : 'chevron-right'} />
         {summary}
@@ -47,7 +77,7 @@ function Disclosure({ className, summary, children }: { className: string; summa
 
 function MoreDetails({ id, children }: { id: string; children?: ReactNode }) {
   return (
-    <Disclosure className="more-details" summary="Details">
+    <Disclosure className="more-details" summary="Details" storageKey={DETAILS_OPEN_KEY}>
       <Field label="ID">
         <code className="id">{id}</code>
       </Field>
