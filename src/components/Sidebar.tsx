@@ -9,7 +9,10 @@ interface Props {
   arch: Architecture
   selection: Selection
   onNavigate: (id: string) => void
-  onClose: () => void
+  canBack: boolean
+  canForward: boolean
+  onBack: () => void
+  onForward: () => void
 }
 
 const SIDEBAR_WIDTH_KEY = 'archx.sidebarWidth'
@@ -74,7 +77,7 @@ function Chips({ items }: { items: string[] }) {
   )
 }
 
-export function Sidebar({ arch, selection, onNavigate, onClose }: Props) {
+export function Sidebar({ arch, selection, onNavigate, canBack, canForward, onBack, onForward }: Props) {
   const nameOf = (id: string) =>
     displayName(arch.components[id] ?? arch.containers[id] ?? arch.connections[id] ?? { id })
 
@@ -281,13 +284,18 @@ export function Sidebar({ arch, selection, onNavigate, onClose }: Props) {
         onPointerCancel={endResize}
       />
       <header>
-        <div>
+        <div className="sidebar-heading">
           <h2>{title}</h2>
           {subtitle && <div className="muted">{subtitle}</div>}
         </div>
-        <button className="close" onClick={onClose} title="Close">
-          ✕
-        </button>
+        <div className="nav-buttons">
+          <button className="nav-btn" aria-label="Back" title="Back" disabled={!canBack} onClick={onBack}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
+          </button>
+          <button className="nav-btn" aria-label="Forward" title="Forward" disabled={!canForward} onClick={onForward}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
+          </button>
+        </div>
       </header>
       <div className="sidebar-body">{body}</div>
     </aside>

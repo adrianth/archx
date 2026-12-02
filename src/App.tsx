@@ -201,16 +201,6 @@ export default function App() {
         }}
       >
         <header className="toolbar">
-          {arch && (
-            <div className="nav-buttons">
-              <button className="nav-btn" aria-label="Back" title="Back" disabled={!canBack} onClick={() => step(-1)}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
-              </button>
-              <button className="nav-btn" aria-label="Forward" title="Forward" disabled={!canForward} onClick={() => step(1)}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
-              </button>
-            </div>
-          )}
           <strong className="app-title" title={loaded?.fileName}>
             {title}
           </strong>
@@ -294,7 +284,15 @@ export default function App() {
                 />
               </ReactFlowProvider>
               {selection && (
-                <Sidebar arch={arch} selection={selection} onNavigate={navigate} onClose={() => setSelection(null)} />
+                <Sidebar
+                  arch={arch}
+                  selection={selection}
+                  onNavigate={navigate}
+                  canBack={canBack}
+                  canForward={canForward}
+                  onBack={() => step(-1)}
+                  onForward={() => step(1)}
+                />
               )}
             </>
           ) : (

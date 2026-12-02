@@ -419,10 +419,15 @@ background-size: 14px 14px;
 }
 .sidebar header {
   display: flex;
-  justify-content: space-between;
+  align-items: flex-start;
   gap: 8px;
   padding: 14px 16px 10px;
   border-bottom: 1px solid var(--border);
+}
+.sidebar-heading {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .sidebar h2 {
   margin: 0;
@@ -438,11 +443,6 @@ background-size: 14px 14px;
 .sidebar .id {
   font-size: 12px;
   color: var(--muted);
-}
-.close {
-  align-self: flex-start;
-  border: none;
-  background: none;
 }
 .sidebar-body {
   overflow: auto;
