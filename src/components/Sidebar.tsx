@@ -230,6 +230,21 @@ export function Sidebar({ arch, selection, onNavigate, canBack, canForward, onBa
           </Field>
         )}
         {c.owner && <Field label="Owner">{c.owner}</Field>}
+        {c.repoUrl.length > 0 && (
+          <Field label={c.repoUrl.length > 1 ? 'Repositories' : 'Repository'}>
+            {c.repoUrl.map((r) => (
+              <div key={r}>
+                {/^https?:\/\//i.test(r) ? (
+                  <a href={r} target="_blank" rel="noreferrer">
+                    {r}
+                  </a>
+                ) : (
+                  r
+                )}
+              </div>
+            ))}
+          </Field>
+        )}
         {references(c)}
         {metadata(c)}
         <MoreDetails id={c.id}>

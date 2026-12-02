@@ -20,6 +20,7 @@ components:
     container: <container id> # optional; at most one; omit if ungrouped
     technology: [Java, Kafka]
     owner: <owner team> # optional; who owns this component
+    repoUrl: https://github.com/org/repo # optional; repository URL (or a list of URLs) holding the component code; never invent
     sources: [<source id>]
     artifacts: [<artifact id>]
 connections: # directed; from/to may be components OR containers
@@ -39,7 +40,7 @@ sources: # where the information came from
     uri: https://... # full URL; never invent URLs
 artifacts: # technical document artifacts attached to entities
   - id: ...
-    type: openapi | asyncapi | mermaid | json-schema | protobuf | markdown | github # other values allowed
+    type: openapi | asyncapi | mermaid | json-schema | protobuf | markdown # other values allowed
     format: yaml | json | mermaid | markdown | plaintext
     title: ...
     uri: https://... # and/or

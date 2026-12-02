@@ -16,6 +16,7 @@ export interface Component extends Described {
   container?: string
   technology: string[]
   owner?: string
+  repoUrl: string[]
 }
 
 export interface Connection extends Described {

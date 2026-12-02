@@ -36,7 +36,7 @@ const described = {
 
 const schemas = {
   container: z.object(described),
-  component: z.object({ ...described, type: str, container: str, technology: strArr, owner: str }),
+  component: z.object({ ...described, type: str, container: str, technology: strArr, owner: str, repoUrl: z.union([z.string(), strArr]) }),
   connection: z.object({ ...described, from: str, to: str, type: str, protocol: str }),
   source: z.object({
     id: z.string().min(1),
@@ -201,6 +201,7 @@ function store(arch: Architecture, kind: EntityKind, e: { id: string }) {
       arch.components[e.id] = {
         ...withLists(e),
         technology: (e as Component).technology ?? [],
+        repoUrl: [(e as { repoUrl?: string | string[] | null }).repoUrl ?? []].flat(),
       } as unknown as Component
       break
     case 'connection':

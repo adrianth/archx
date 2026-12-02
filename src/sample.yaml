@@ -1,207 +1,583 @@
 schemaVersion: "1.0"
 
 document:
-  id: retail-platform
-  name: Online Retail Platform
-  description: Sample architecture for exploring the viewer
+  id: netflix-streaming-platform
+  name: Netflix Streaming Platform
+  description: |
+    Simplified, illustrative view of Netflix's video streaming platform, based on public engineering blogs and open source projects.
+    Owner team names and some internal details are illustrative, not official.
   version: "1.0"
 
 containers:
-  - id: customer-management
-    name: Customer Management
-    description: Logical grouping for customer-related capabilities
-    sources: [customer-domain-design]
-  - id: order-fulfillment
-    name: Order Fulfillment
-    description: Everything needed to take an order from checkout to delivery
-  - id: data-platform
-    name: Data Platform
-    description: Analytics and reporting capabilities
+  - id: edge-access
+    name: Edge & Access
+    description: Entry points that terminate client traffic, route it and authenticate it
+    sources: [netflix-tech-blog, zuul-repo]
+    artifacts: [platform-overview]
+    metadata:
+      tier: edge
+      criticality: critical
+  - id: member-experience
+    name: Member Experience
+    description: Capabilities that shape what a member sees, searches and watches
+    sources: [netflix-tech-blog]
+    artifacts: [playback-flow]
+    metadata:
+      tier: business
+      criticality: high
+  - id: content-delivery
+    name: Content Delivery
+    description: Getting encoded video bytes to the member's device as close to them as possible
+    sources: [open-connect-site]
+    metadata:
+      tier: business
+      criticality: critical
+  - id: data-streaming
+    name: Data & Streaming
+    description: Event pipelines, operational and analytical data stores
+    sources: [keystone-blog, kafka-site]
+    metadata:
+      tier: data
+      criticality: high
+  - id: platform-services
+    name: Platform Services
+    description: Shared infrastructure for discovery, caching, orchestration, resilience and observability
+    sources: [eureka-repo, conductor-repo]
+    metadata:
+      tier: platform
+      criticality: high
 
 components:
-  - id: web-app
-    name: Web Storefront
+  # Edge & Access
+  - id: member-app
+    name: Netflix Client Apps
     type: ui
-    description: Customer-facing single page application
-    technology: [React, TypeScript]
-  - id: api-gateway
-    name: API Gateway
-    type: api
-    description: Single entry point for all client traffic
-    technology: [Kong]
-    artifacts: [gateway-openapi]
-
-  - id: customer-service
-    name: Customer Service
-    type: service
-    description: Manages customer profiles and lifecycle events
-    container: customer-management
-    technology: [Node.js, DynamoDB]
-    owner: Customer Platform Team
-    sources: [customer-service-design, customer-service-repository]
-    artifacts: [customer-service-flow]
-  - id: customer-db
-    name: Customer Database
-    type: database
-    container: customer-management
-    technology: [DynamoDB]
-  - id: preferences-service
-    name: Preferences Service
-    type: service
-    container: customer-management
-    technology: [Go]
-
-  - id: order-service
-    name: Order Service
-    type: service
-    description: Accepts and tracks orders
-    container: order-fulfillment
-    technology: [Java, Spring Boot]
-    artifacts: [order-event-schema]
-  - id: order-queue
-    name: Order Events
-    type: topic
-    container: order-fulfillment
-    technology: [Kafka]
-  - id: inventory-service
-    name: Inventory Service
-    type: service
-    container: order-fulfillment
-    technology: [Java]
-  - id: shipping-service
-    name: Shipping Service
-    type: service
-    container: order-fulfillment
-    technology: [Python]
-
-  - id: event-collector
-    name: Event Collector
-    type: service
-    container: data-platform
-  - id: data-warehouse
-    name: Data Warehouse
-    type: database
-    container: data-platform
-    technology: [Snowflake]
-  - id: reporting-ui
-    name: Reporting Dashboards
-    type: ui
-    container: data-platform
-
-  - id: payment-provider
-    name: Payment Provider
-    type: external
-    description: Third-party payment processor
+    description: Device applications (TV, mobile, web) used by members to browse and play titles
+    container: edge-access
+    technology: [React, Kotlin, Swift, C++]
+    owner: Partner Engineering
+    repoUrl: https://github.com/Netflix/falcor
+    sources: [netflix-tech-blog]
+    artifacts: [platform-overview]
     metadata:
-      vendor: Example Pay
+      platforms: [tv, mobile, web]
+  - id: zuul-gateway
+    name: Zuul API Gateway
+    type: api
+    description: Edge gateway that routes, filters and load balances every client request to backend services
+    container: edge-access
+    technology: [Java, Netty]
+    owner: Cloud Gateway Team
+    repoUrl: https://github.com/Netflix/zuul
+    sources: [zuul-repo]
+    artifacts: [gateway-openapi]
+    metadata:
+      criticality: critical
+  - id: auth-service
+    name: Authentication Service
+    type: service
+    description: Validates member credentials and device identity and issues tokens
+    container: edge-access
+    technology: [Java, Spring Boot]
+    owner: Identity Team
+    repoUrl: https://github.com/example/authentication-service
+    sources: [netflix-tech-blog]
+    artifacts: [auth-token-schema]
+    metadata:
+      criticality: critical
+
+  # Member Experience
+  - id: member-service
+    name: Member Service
+    type: service
+    description: Manages member accounts, profiles, plans and viewing preferences
+    container: member-experience
+    technology: [Java, Cassandra]
+    owner: Membership Team
+    repoUrl: https://github.com/example/member-service
+    sources: [netflix-tech-blog]
+    artifacts: [member-profile-schema]
+  - id: catalog-service
+    name: Catalog Service
+    type: service
+    description: Serves titles, artwork and metadata for browse and search
+    container: member-experience
+    technology: [Java, Spring Boot]
+    owner: Content Discovery Team
+    repoUrl: https://github.com/example/catalog-service
+    sources: [netflix-tech-blog]
+  - id: recommendation-service
+    name: Recommendation Service
+    type: service
+    description: Ranks titles and builds personalized rows using viewing history and ML models
+    container: member-experience
+    technology: [Java, Python, TensorFlow]
+    owner: Personalization Team
+    repoUrl:
+      - https://github.com/example/recommendation-service
+      - https://github.com/example/recommendation-models
+    sources: [netflix-tech-blog]
+    artifacts: [recommendation-flow]
+    metadata:
+      modelRefresh: daily
+  - id: playback-service
+    name: Playback Service
+    type: service
+    description: Authorizes playback, picks the best stream and CDN, and returns a manifest to the device
+    container: member-experience
+    technology: [Java]
+    owner: Playback Team
+    repoUrl: https://github.com/example/playback-service
+    sources: [netflix-tech-blog, open-connect-site]
+    artifacts: [playback-flow, playback-proto]
+    metadata:
+      criticality: critical
+
+  # Content Delivery
+  - id: open-connect
+    name: Open Connect CDN
+    type: storage
+    description: Netflix's own CDN of appliances placed in ISP networks that cache and serve video files
+    container: content-delivery
+    technology: [FreeBSD, NGINX]
+    owner: Open Connect Team
+    repoUrl: https://openconnect.netflix.com
+    sources: [open-connect-site]
+    metadata:
+      deployment: ISP-embedded appliances
+  - id: encoding-pipeline
+    name: Video Encoding Pipeline
+    type: service
+    description: Transcodes studio masters into many bitrate and codec variants and pushes them to the CDN
+    container: content-delivery
+    technology: [Java, Titus]
+    owner: Media Algorithms Team
+    repoUrl: https://github.com/Netflix/titus
+    sources: [netflix-tech-blog]
+
+  # Data & Streaming
+  - id: viewing-events
+    name: Viewing Events
+    type: topic
+    description: Publish/subscribe fan-out of playback and UI events from all devices
+    container: data-streaming
+    technology: [Kafka]
+    owner: Data Platform Team
+    repoUrl: https://github.com/apache/kafka
+    sources: [keystone-blog, kafka-site]
+    artifacts: [viewing-event-asyncapi]
+  - id: keystone-pipeline
+    name: Keystone Pipeline
+    type: stream
+    description: Real-time stream processing platform that routes events to sinks such as S3, Elasticsearch and Kafka
+    container: data-streaming
+    technology: [Flink, Kafka]
+    owner: Data Platform Team
+    repoUrl: https://github.com/Netflix/mantis
+    sources: [keystone-blog]
+  - id: cassandra-cluster
+    name: Cassandra Cluster
+    type: database
+    description: Wide-column store holding member, viewing history and other high-volume operational data
+    container: data-streaming
+    technology: [Apache Cassandra]
+    owner: Data Store Team
+    repoUrl: https://github.com/apache/cassandra
+    sources: [cassandra-site]
+    metadata:
+      consistency: tunable, eventual by default
+  - id: data-lake
+    name: Data Lake
+    type: storage
+    description: Long-term analytical storage of events and snapshots for batch analytics and ML training
+    container: data-streaming
+    technology: [Amazon S3, Apache Iceberg]
+    owner: Data Platform Team
+    repoUrl: https://github.com/apache/iceberg
+    sources: [keystone-blog]
+  - id: encode-job-queue
+    name: Encode Job Queue
+    type: queue
+    description: Point-to-point queue of encoding jobs consumed once by the encoding workers
+    container: data-streaming
+    technology: [Amazon SQS]
+    owner: Media Algorithms Team
+    repoUrl: https://github.com/example/encode-job-queue
+    sources: [netflix-tech-blog]
+
+  # Platform Services
+  - id: eureka
+    name: Eureka
+    type: service
+    description: Service registry that lets services find each other and supports client-side load balancing
+    container: platform-services
+    technology: [Java]
+    owner: Cloud Platform Team
+    repoUrl: https://github.com/Netflix/eureka
+    sources: [eureka-repo]
+  - id: evcache
+    name: EVCache
+    type: database
+    description: Distributed in-memory cache built on Memcached, used to cut load on persistent stores
+    container: platform-services
+    technology: [Memcached, Java]
+    owner: Cloud Platform Team
+    repoUrl: https://github.com/Netflix/EVCache
+    sources: [evcache-repo]
+  - id: conductor
+    name: Conductor
+    type: service
+    description: Workflow orchestration engine that coordinates long-running microservice workflows
+    container: platform-services
+    technology: [Java, Redis]
+    owner: Workflow Team
+    repoUrl: https://github.com/Netflix/conductor
+    sources: [conductor-repo]
+  - id: hystrix
+    name: Hystrix
+    type: library
+    description: Latency and fault tolerance library providing circuit breakers (now in maintenance mode)
+    container: platform-services
+    technology: [Java]
+    owner: Resilience Team
+    repoUrl: https://github.com/Netflix/Hystrix
+    sources: [hystrix-repo]
+  - id: atlas
+    name: Atlas Telemetry
+    type: service
+    description: Dimensional time-series metrics system used for monitoring and alerting
+    container: platform-services
+    technology: [Scala]
+    owner: Observability Team
+    repoUrl: https://github.com/Netflix/atlas
+    sources: [atlas-repo]
+
+  # Ungrouped external systems
+  - id: aws
+    name: Amazon Web Services
+    type: external
+    description: Public cloud hosting compute, storage and managed services for the control plane
+    technology: [EC2, S3, SQS]
+    owner: Vendor
+    repoUrl: https://github.com/aws
+    sources: [netflix-tech-blog]
+    metadata:
+      vendor: Amazon
+      criticality: critical
+  - id: payment-provider
+    name: Payment Providers
+    type: external
+    description: Third-party payment processors used for subscription billing
+    technology: [HTTPS]
+    owner: Vendor
+    repoUrl: not public
+    sources: [netflix-tech-blog]
+    artifacts: [billing-notes]
+    metadata:
+      vendor: Various
       criticality: high
 
 connections:
-  - id: web-to-gateway
-    name: HTTPS calls
-    from: web-app
-    to: api-gateway
+  - id: app-to-zuul
+    name: API requests
+    from: member-app
+    to: zuul-gateway
+    type: synchronous
+    protocol: HTTPS
+    description: All device traffic enters through the gateway
+    sources: [zuul-repo]
+    artifacts: [gateway-openapi]
+    metadata:
+      auth: bearer token
+  - id: zuul-to-auth
+    name: Validate token
+    from: zuul-gateway
+    to: auth-service
     type: synchronous
     protocol: REST
-  - id: gateway-to-customer
-    from: api-gateway
-    to: customer-service
+    description: Gateway filters verify the caller before routing
+    sources: [zuul-repo]
+    artifacts: [auth-token-schema]
+  - id: zuul-to-catalog
+    name: Browse and search
+    from: zuul-gateway
+    to: catalog-service
     type: synchronous
     protocol: REST
-  - id: gateway-to-order
-    from: api-gateway
-    to: order-service
+    description: Routes browse and search calls
+    sources: [zuul-repo]
+  - id: zuul-to-recommendation
+    name: Personalized rows
+    from: zuul-gateway
+    to: recommendation-service
     type: synchronous
     protocol: REST
-  - id: customer-to-db
-    from: customer-service
-    to: customer-db
-    type: synchronous
-    protocol: DynamoDB
-  - id: customer-to-preferences
-    from: customer-service
-    to: preferences-service
+    description: Fetches personalized home page rows
+    sources: [netflix-tech-blog]
+  - id: zuul-to-playback
+    name: Start playback
+    from: zuul-gateway
+    to: playback-service
     type: synchronous
     protocol: gRPC
-  - id: order-to-customer
-    name: Look up customer
-    from: order-service
-    to: customer-service
+    description: Requests playback authorization and manifest
+    sources: [netflix-tech-blog]
+    artifacts: [playback-proto]
+  - id: zuul-to-member
+    name: Account and profile
+    from: zuul-gateway
+    to: member-service
     type: synchronous
     protocol: REST
-  - id: order-to-queue
-    name: Publish order events
-    from: order-service
-    to: order-queue
-    type: asynchronous
+    description: Reads and updates account data
+    sources: [zuul-repo]
+  - id: zuul-to-eureka
+    name: Discover services
+    from: zuul-gateway
+    to: eureka
+    type: synchronous
+    protocol: REST
+    description: Resolves healthy service instances for routing
+    sources: [eureka-repo]
+  - id: member-to-cassandra
+    name: Persist member data
+    from: member-service
+    to: cassandra-cluster
+    type: synchronous
+    protocol: CQL
+    description: Stores profiles and plan data
+    sources: [cassandra-site]
+    artifacts: [member-profile-schema]
+  - id: member-to-cache
+    name: Cache profiles
+    from: member-service
+    to: evcache
+    type: synchronous
+    protocol: Memcached
+    description: Reads through the cache to avoid hitting Cassandra on every request
+    sources: [evcache-repo]
+  - id: catalog-to-cache
+    name: Cache titles
+    from: catalog-service
+    to: evcache
+    type: synchronous
+    protocol: Memcached
+    description: Serves hot catalog data from memory
+    sources: [evcache-repo]
+  - id: recommendation-to-catalog
+    name: Title metadata
+    from: recommendation-service
+    to: catalog-service
+    type: synchronous
+    protocol: gRPC
+    description: Enriches ranked titles with metadata and artwork
+    sources: [netflix-tech-blog]
+  - id: recommendation-to-cassandra
+    name: Read viewing history
+    from: recommendation-service
+    to: cassandra-cluster
+    type: synchronous
+    protocol: CQL
+    description: Reads viewing history used as ranking input
+    sources: [netflix-tech-blog]
+    artifacts: [recommendation-flow]
+  - id: playback-to-member
+    name: Check entitlement
+    from: playback-service
+    to: member-service
+    type: synchronous
+    protocol: gRPC
+    description: Verifies the plan allows the requested quality and device count
+    sources: [netflix-tech-blog]
+  - id: playback-to-cdn
+    name: Select stream URLs
+    from: playback-service
+    to: open-connect
+    type: synchronous
+    protocol: HTTPS
+    description: Steers the device to the best Open Connect appliance and returns signed URLs
+    sources: [open-connect-site]
+    artifacts: [playback-flow]
+  - id: app-to-cdn
+    name: Stream video
+    from: member-app
+    to: open-connect
+    type: synchronous
+    protocol: HTTPS
+    description: Adaptive bitrate video segments are downloaded directly from the CDN
+    sources: [open-connect-site]
+  - id: app-to-events
+    name: Playback telemetry
+    from: member-app
+    to: viewing-events
+    type: event
     protocol: Kafka
-    artifacts: [order-event-schema]
-    sources: [order-event-design]
-  - id: queue-to-inventory
-    from: order-queue
-    to: inventory-service
-    type: asynchronous
+    description: Devices report playback and UI events
+    sources: [keystone-blog]
+    artifacts: [viewing-event-asyncapi]
+  - id: events-to-keystone
+    name: Process events
+    from: viewing-events
+    to: keystone-pipeline
+    type: event
     protocol: Kafka
-  - id: queue-to-shipping
-    from: order-queue
-    to: shipping-service
+    description: Stream processing filters, enriches and routes events
+    sources: [keystone-blog]
+  - id: keystone-to-lake
+    name: Land events
+    from: keystone-pipeline
+    to: data-lake
+    type: batch
+    protocol: S3
+    description: Writes batches of processed events for analytics and ML training
+    sources: [keystone-blog]
+  - id: keystone-to-cassandra
+    name: Update history
+    from: keystone-pipeline
+    to: cassandra-cluster
     type: asynchronous
-    protocol: Kafka
-  - id: order-to-payment
-    name: Charge card
-    from: order-service
+    protocol: CQL
+    description: Updates viewing history from processed events
+    sources: [keystone-blog]
+  - id: conductor-to-queue
+    name: Schedule encodes
+    from: conductor
+    to: encode-job-queue
+    type: asynchronous
+    protocol: SQS
+    description: Workflow tasks enqueue encoding jobs
+    sources: [conductor-repo]
+  - id: queue-to-encoding
+    name: Consume encode jobs
+    from: encode-job-queue
+    to: encoding-pipeline
+    type: asynchronous
+    protocol: SQS
+    description: Workers pull one job at a time
+    sources: [netflix-tech-blog]
+  - id: encoding-to-cdn
+    name: Publish encodes
+    from: encoding-pipeline
+    to: open-connect
+    type: batch
+    protocol: HTTPS
+    description: Pushes encoded files to the CDN fill process
+    sources: [open-connect-site]
+  - id: member-to-payment
+    name: Charge subscription
+    from: member-service
     to: payment-provider
     type: synchronous
     protocol: HTTPS
-  - id: shipping-to-payment
-    name: Capture payment
-    from: shipping-service
-    to: payment-provider
+    description: Bills members at renewal
+    sources: [netflix-tech-blog]
+    artifacts: [billing-notes]
+  - id: platform-to-aws
+    name: Runs on
+    from: platform-services
+    to: aws
     type: synchronous
-    protocol: HTTPS
-  - id: customer-events-to-data
-    name: Customer events
-    from: customer-management
-    to: event-collector
-    type: asynchronous
-    protocol: Kafka
-    description: Container-level connection, drawn even when Customer Management is expanded
-  - id: fulfillment-events-to-data
-    name: Fulfillment events
-    from: order-fulfillment
-    to: data-platform
-    type: asynchronous
-    protocol: Kafka
-  - id: collector-to-warehouse
-    from: event-collector
-    to: data-warehouse
+    protocol: AWS APIs
+    description: Container-level connection; platform services are hosted on AWS
+    sources: [netflix-tech-blog]
+  - id: member-experience-to-platform
+    name: Uses platform services
+    from: member-experience
+    to: platform-services
     type: synchronous
-    protocol: JDBC
-  - id: reporting-to-warehouse
-    from: reporting-ui
-    to: data-warehouse
-    type: synchronous
-    protocol: SQL
+    protocol: REST
+    description: Container-level connection for discovery, caching and telemetry; drawn even when Member Experience is expanded
+    sources: [eureka-repo, atlas-repo]
+    metadata:
+      note: summarizes many service-to-platform calls
 
 sources:
-  - id: customer-domain-design
-    type: confluence
-    title: Customer Domain Architecture
-    uri: https://example.atlassian.net/wiki/spaces/ARCH/pages/12345
-  - id: customer-service-design
-    type: confluence
-    title: Customer Service Technical Design
-    uri: https://example.atlassian.net/wiki/spaces/ARCH/pages/12346
-  - id: customer-service-repository
+  - id: netflix-tech-blog
+    type: url
+    title: Netflix TechBlog
+    uri: https://netflixtechblog.com
+    description: Official engineering blog with architecture write-ups
+  - id: open-connect-site
+    type: url
+    title: Netflix Open Connect
+    uri: https://openconnect.netflix.com
+    description: Overview of Netflix's CDN
+  - id: keystone-blog
+    type: url
+    title: Keystone Real-time Stream Processing Platform
+    uri: https://netflixtechblog.com/keystone-real-time-stream-processing-platform-a3ee651812a
+    description: Blog post describing the event pipeline
+  - id: kafka-site
+    type: url
+    title: Apache Kafka
+    uri: https://kafka.apache.org
+  - id: cassandra-site
+    type: url
+    title: Apache Cassandra
+    uri: https://cassandra.apache.org
+  - id: zuul-repo
     type: github
-    title: Customer Service Repository
-    uri: https://github.com/example/customer-service
-  - id: order-event-design
-    type: document
-    title: Order Event Integration Design
-    uri: ./documents/order-event-design.pdf
+    title: Netflix/zuul
+    uri: https://github.com/Netflix/zuul
+  - id: eureka-repo
+    type: github
+    title: Netflix/eureka
+    uri: https://github.com/Netflix/eureka
+  - id: evcache-repo
+    type: github
+    title: Netflix/EVCache
+    uri: https://github.com/Netflix/EVCache
+  - id: conductor-repo
+    type: github
+    title: Netflix/conductor
+    uri: https://github.com/Netflix/conductor
+  - id: hystrix-repo
+    type: github
+    title: Netflix/Hystrix
+    uri: https://github.com/Netflix/Hystrix
+  - id: atlas-repo
+    type: github
+    title: Netflix/atlas
+    uri: https://github.com/Netflix/atlas
 
 artifacts:
+  - id: platform-overview
+    type: markdown
+    format: markdown
+    title: Platform overview
+    description: Short reading guide for the demo
+    content: |
+      # Netflix platform (illustrative)
+
+      * **Control plane** runs on AWS microservices behind Zuul.
+      * **Data plane** (video bytes) is served by Open Connect.
+      * Open the *Playback flow* artifact to see how the two meet.
+  - id: playback-flow
+    type: mermaid
+    format: mermaid
+    title: Playback flow
+    content: |
+      sequenceDiagram
+        participant App as Client App
+        participant Z as Zuul
+        participant P as Playback Service
+        participant M as Member Service
+        participant C as Open Connect
+        App->>Z: Play title
+        Z->>P: Authorize playback
+        P->>M: Check entitlement
+        M-->>P: Allowed
+        P-->>App: Manifest with CDN URLs
+        App->>C: Fetch video segments
+  - id: recommendation-flow
+    type: mermaid
+    format: mermaid
+    title: Recommendation flow
+    content: |
+      flowchart TD
+        A[Viewing history] --> B[Feature extraction]
+        B --> C[Ranking model]
+        C --> D[Personalized rows]
   - id: gateway-openapi
     type: openapi
     format: yaml
@@ -212,20 +588,64 @@ artifacts:
         title: Gateway API
         version: 1.0.0
       paths:
-        /customers/{id}:
+        /titles/{id}:
           get:
-            summary: Fetch a customer
-  - id: order-event-schema
+            summary: Fetch a title
+        /playback/{id}/manifest:
+          post:
+            summary: Request a playback manifest
+  - id: viewing-event-asyncapi
+    type: asyncapi
+    format: yaml
+    title: Viewing event channel
+    content: |
+      asyncapi: 2.6.0
+      info:
+        title: Viewing Events
+        version: 1.0.0
+      channels:
+        viewing.events:
+          publish:
+            message:
+              payload:
+                type: object
+                properties:
+                  memberId: { type: string }
+                  titleId: { type: string }
+                  position: { type: integer }
+  - id: member-profile-schema
     type: json-schema
     format: json
-    title: Order Event Schema
-    uri: ./schemas/order-event.json
-  - id: customer-service-flow
-    type: mermaid
-    format: mermaid
-    title: Customer Service Internal Flow
+    title: Member profile schema
     content: |
-      flowchart TD
-        A[Receive Request] --> B[Validate Customer]
-        B --> C[Update Profile]
-        C --> D[Publish Event]
+      {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "required": ["memberId"],
+        "properties": {
+          "memberId": { "type": "string" },
+          "plan": { "type": "string" },
+          "profiles": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+  - id: auth-token-schema
+    type: json-schema
+    format: json
+    title: Auth token schema
+    uri: ./schemas/auth-token.json
+  - id: playback-proto
+    type: protobuf
+    format: plaintext
+    title: Playback service contract
+    content: |
+      syntax = "proto3";
+      service Playback {
+        rpc GetManifest (ManifestRequest) returns (ManifestReply);
+      }
+      message ManifestRequest { string title_id = 1; string device_id = 2; }
+      message ManifestReply { repeated string stream_urls = 1; }
+  - id: billing-notes
+    type: markdown
+    format: markdown
+    title: Billing notes
+    uri: ./documents/billing-notes.md

@@ -8,8 +8,8 @@ describe('parseArchitecture', () => {
   it('parses the sample without errors', () => {
     const { architecture, diagnostics } = parseArchitecture(sample)
     expect(diagnostics.filter((d) => d.severity === 'error')).toEqual([])
-    expect(Object.keys(architecture!.components)).toContain('customer-service')
-    expect(architecture!.components['customer-service'].container).toBe('customer-management')
+    expect(Object.keys(architecture!.components)).toContain('member-service')
+    expect(architecture!.components['member-service'].container).toBe('member-experience')
   })
 
   it('reports YAML syntax errors with a position and no architecture', () => {
