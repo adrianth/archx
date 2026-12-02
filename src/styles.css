@@ -86,6 +86,11 @@ button.primary {
   border-color: var(--accent);
   color: #fff;
 }
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
 .muted {
   color: var(--muted);
 }

@@ -12,6 +12,7 @@ import { Search } from './components/Search'
 import { ThemeContext, useThemeMode, type ThemeMode } from './theme'
 import { UiIcon } from './icons'
 import sampleYaml from './sample.yaml?raw'
+import promptTemplate from '../docs/acrchx-diagram-prompt-template.md?raw'
 
 const THEME_ICON = { light: 'sun', dark: 'moon' } as const
 const NEXT_THEME: Record<ThemeMode, ThemeMode> = { light: 'dark', dark: 'light' }
@@ -31,6 +32,7 @@ export default function App() {
   const [history, setHistory] = useState<{ items: Selection[]; index: number }>({ items: [], index: -1 })
   const [focus, setFocus] = useState<FocusRequest | null>(null)
   const [dragging, setDragging] = useState(false)
+  const [promptCopied, setPromptCopied] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
   const [themeMode, setThemeMode] = useThemeMode()
 
@@ -62,6 +64,16 @@ export default function App() {
       window.alert('Could not read the clipboard. Your browser may require permission, or try pasting with Ctrl/Cmd+V instead.')
     }
   }, [loadText])
+
+  const copyPromptTemplate = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(promptTemplate)
+      setPromptCopied(true)
+      setTimeout(() => setPromptCopied(false), 2000)
+    } catch {
+      window.alert('Could not copy to the clipboard. Your browser may require permission.')
+    }
+  }, [])
 
   const select = useCallback((sel: Selection | null) => {
     setSelection(sel)
@@ -234,6 +246,13 @@ export default function App() {
           </button>
           {!embedded && (
             <>
+              <button
+                className="icon-btn"
+                title="Copy the AI prompt template used to generate an architecture YAML file"
+                onClick={() => void copyPromptTemplate()}
+              >
+                <UiIcon name={promptCopied ? 'check' : 'copy'} /> {promptCopied ? 'Copied!' : 'Copy AI prompt'}
+              </button>
               <input
                 ref={fileInput}
                 type="file"
@@ -282,12 +301,16 @@ export default function App() {
             <div className="empty">
               <h1>Architecture Explorer</h1>
               <p>Drop a YAML architecture file here, open one, or paste it from your clipboard.</p>
+              <p>Don't have one yet? Copy the AI prompt template below and use it with your favorite AI assistant.</p>
               <div className="empty-actions">
                 <button className="primary" onClick={() => fileInput.current?.click()}>
                   Open YAML…
                 </button>
                 <button onClick={() => void loadFromClipboard()}>Paste YAML</button>
                 <button onClick={() => loadText('sample.yaml', sampleYaml)}>Load sample</button>
+                <button className="icon-btn" onClick={() => void copyPromptTemplate()}>
+                  <UiIcon name={promptCopied ? 'check' : 'copy'} /> {promptCopied ? 'Copied!' : 'Copy AI prompt'}
+                </button>
               </div>
               {result && result.diagnostics.length > 0 && (
                 <ul className="empty-errors">
