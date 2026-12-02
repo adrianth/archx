@@ -246,13 +246,6 @@ export default function App() {
           </button>
           {!embedded && (
             <>
-              <button
-                className="icon-btn"
-                title="Copy the AI prompt template used to generate an architecture YAML file"
-                onClick={() => void copyPromptTemplate()}
-              >
-                <UiIcon name={promptCopied ? 'check' : 'copy'} /> {promptCopied ? 'Copied!' : 'Copy AI prompt'}
-              </button>
               <input
                 ref={fileInput}
                 type="file"
@@ -264,8 +257,15 @@ export default function App() {
                   e.target.value = ''
                 }}
               />
-              <button onClick={() => fileInput.current?.click()}>{loaded ? 'Replace YAML…' : 'Open YAML…'}</button>
+              <button onClick={() => fileInput.current?.click()}>Open YAML</button>
               <button onClick={() => void loadFromClipboard()}>Paste YAML</button>
+              <button
+                className="icon-btn"
+                title="Copy the AI prompt template used to generate an architecture YAML file"
+                onClick={() => void copyPromptTemplate()}
+              >
+                <UiIcon name={promptCopied ? 'check' : 'copy'} /> {promptCopied ? 'Copied!' : 'Copy AI prompt'}
+              </button>
               {loaded && (
                 <button
                   className="primary"
@@ -304,13 +304,13 @@ export default function App() {
               <p>Don't have one yet? Copy the AI prompt template below and use it with your favorite AI assistant.</p>
               <div className="empty-actions">
                 <button className="primary" onClick={() => fileInput.current?.click()}>
-                  Open YAML…
+                  Open YAML
                 </button>
                 <button onClick={() => void loadFromClipboard()}>Paste YAML</button>
-                <button onClick={() => loadText('sample.yaml', sampleYaml)}>Load sample</button>
                 <button className="icon-btn" onClick={() => void copyPromptTemplate()}>
                   <UiIcon name={promptCopied ? 'check' : 'copy'} /> {promptCopied ? 'Copied!' : 'Copy AI prompt'}
                 </button>
+                <button onClick={() => loadText('sample.yaml', sampleYaml)}>Load sample</button>
               </div>
               {result && result.diagnostics.length > 0 && (
                 <ul className="empty-errors">
