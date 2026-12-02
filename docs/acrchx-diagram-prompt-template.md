@@ -54,12 +54,13 @@ artifacts:     # technical documents attached to entities
 3. Components belong to at most one container. Do not list components inside containers; set `container` on the component.
 4. Connections are directed: `from` is the caller/producer, `to` is the callee/consumer. Create a container-level connection only if the documentation describes one at that level; do not duplicate it for every member.
 5. Only include what is evidenced in the documents or code (service calls, HTTP clients, topics, queues, DB access, API specs). Do not invent components, connections, URLs, or technologies. If unsure, omit the field and list it under "Assumptions & gaps".
-6. Use 5-15 containers/top-level groupings at most; group by business capability or domain, not by technology layer, unless the documents do otherwise.
+6. Don't abuse the `external` component type; only use it for real third-party systems that are to be treated like black boxes.
+7. Use 5-15 containers/top-level groupings at most; group by business capability or domain, not by technology layer, unless the documents do otherwise.
 6a. Messaging types: `queue` = point-to-point, consumed messages are removed (SQS, RabbitMQ); `topic` = publish/subscribe fan-out (SNS, Kafka topics); `stream` = ordered, replayable shard/partition log (Kinesis). Put the product in `technology`.
-7. Third-party systems get `type: external`.
-8. Add a `sources` entry for each page or repository used, with its real URL, and reference it from the entities it informs.
-9. Embed an artifact's `content` only for short items such as Mermaid diagrams. Otherwise give its `uri`. An artifact needs at least one of `uri` or `content`.
-10. Quote strings that contain `:` or `#`. Use `|` block scalars for multi-line text. Indent with 2 spaces. One YAML document only, no `---`.
+1. Third-party systems get `type: external`.
+2. Add a `sources` entry for each page or repository used, with its real URL, and reference it from the entities it informs.
+3. Embed an artifact's `content` only for short items such as Mermaid diagrams. Otherwise give its `uri`. An artifact needs at least one of `uri` or `content`.
+4.  Quote strings that contain `:` or `#`. Use `|` block scalars for multi-line text. Indent with 2 spaces. One YAML document only, no `---`.
 
 ## Process
 
