@@ -78,10 +78,10 @@ function Disclosure({
 function MoreDetails({ id, children }: { id: string; children?: ReactNode }) {
   return (
     <Disclosure className="more-details" summary="Details" storageKey={DETAILS_OPEN_KEY}>
-      <Field label="ID">
+      {children}
+      <Field label="Entity ID">
         <code className="id">{id}</code>
       </Field>
-      {children}
     </Disclosure>
   )
 }
@@ -198,14 +198,7 @@ export function Sidebar({ arch, selection, onNavigate, canBack, canForward, onBa
   )
 
   const common = (e: Described) => (
-    <>
-      {e.description && <p className="description">{e.description}</p>}
-      {e.tags.length > 0 && (
-        <Field label="Tags">
-          <Chips items={e.tags} />
-        </Field>
-      )}
-    </>
+    <>{e.description && <p className="description">{e.description}</p>}</>
   )
 
   let title = ''
@@ -236,6 +229,7 @@ export function Sidebar({ arch, selection, onNavigate, canBack, canForward, onBa
             <Chips items={c.technology} />
           </Field>
         )}
+        {c.owner && <Field label="Owner">{c.owner}</Field>}
         {references(c)}
         {metadata(c)}
         <MoreDetails id={c.id}>

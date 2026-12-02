@@ -4,7 +4,6 @@ export interface Described {
   id: string
   name?: string
   description?: string
-  tags: string[]
   sources: string[]
   artifacts: string[]
   metadata?: Record<string, unknown>
@@ -16,6 +15,7 @@ export interface Component extends Described {
   type?: string
   container?: string
   technology: string[]
+  owner?: string
 }
 
 export interface Connection extends Described {

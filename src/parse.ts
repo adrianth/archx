@@ -29,7 +29,6 @@ const described = {
   id: z.string().min(1),
   name: str,
   description: str,
-  tags: strArr,
   sources: strArr,
   artifacts: strArr,
   metadata: meta,
@@ -37,7 +36,7 @@ const described = {
 
 const schemas = {
   container: z.object(described),
-  component: z.object({ ...described, type: str, container: str, technology: strArr }),
+  component: z.object({ ...described, type: str, container: str, technology: strArr, owner: str }),
   connection: z.object({ ...described, from: str, to: str, type: str, protocol: str }),
   source: z.object({
     id: z.string().min(1),
@@ -191,7 +190,6 @@ export function parseArchitecture(text: string): ParseResult {
 function store(arch: Architecture, kind: EntityKind, e: { id: string }) {
   const withLists = (x: Record<string, unknown>) => ({
     ...x,
-    tags: (x.tags as string[] | undefined) ?? [],
     sources: (x.sources as string[] | undefined) ?? [],
     artifacts: (x.artifacts as string[] | undefined) ?? [],
   })

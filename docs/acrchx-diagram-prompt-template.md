@@ -8,7 +8,7 @@ document:
   id: kebab-case-id
   name: Human readable name
   description: optional
-containers:    # logical groupings of components (NOT deployment units); no nesting
+containers: # logical groupings of components (NOT deployment units); no nesting
   - id: ...
     name: ...
     description: ...
@@ -17,14 +17,14 @@ components:
     name: ...
     type: service | api | database | storage | ui | queue | topic | stream | library | external   # other values allowed
     description: what it does and its responsibilities
-    container: <container id>     # optional; at most one; omit if ungrouped
+    container: <container id> # optional; at most one; omit if ungrouped
     technology: [Java, Kafka]
-    tags: [backend]
+    owner: <owner team> # optional; who owns this component
     sources: [<source id>]
     artifacts: [<artifact id>]
-connections:   # directed; from/to may be components OR containers
+connections: # directed; from/to may be components OR containers
   - id: ...
-    name: short label            # optional
+    name: short label
     from: <component or container id>
     to: <component or container id>
     type: synchronous | asynchronous | event | batch
@@ -32,18 +32,18 @@ connections:   # directed; from/to may be components OR containers
     description: what flows and why
     sources: [...]
     artifacts: [...]
-sources:       # where the information came from
+sources: # where the information came from
   - id: ...
     type: confluence | github | document | url
     title: ...
-    uri: https://...             # full URL; never invent URLs
-artifacts:     # technical documents attached to entities
+    uri: https://... # full URL; never invent URLs
+artifacts: # technical document artifacts attached to entities
   - id: ...
-    type: openapi | asyncapi | mermaid | json-schema | protobuf | markdown | other
-    format: yaml | json | mermaid
+    type: openapi | asyncapi | mermaid | json-schema | protobuf | markdown | github # other values allowed
+    format: yaml | json | mermaid | markdown | plaintext
     title: ...
-    uri: https://...             # and/or
-    content: |                   # embedded text, only if short (<60 lines)
+    uri: https://... # and/or
+    content: |       # embedded text, only if short (<60 lines)
       ...
 ```
 

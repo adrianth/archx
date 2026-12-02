@@ -24,7 +24,6 @@ components:
     type: ui
     description: Customer-facing single page application
     technology: [React, TypeScript]
-    tags: [frontend]
   - id: api-gateway
     name: API Gateway
     type: api
@@ -38,7 +37,7 @@ components:
     description: Manages customer profiles and lifecycle events
     container: customer-management
     technology: [Node.js, DynamoDB]
-    tags: [backend, customer]
+    owner: Customer Platform Team
     sources: [customer-service-design, customer-service-repository]
     artifacts: [customer-service-flow]
   - id: customer-db
