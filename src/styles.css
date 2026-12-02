@@ -319,7 +319,7 @@ select,
   max-height: none;
 }
 /* Edges */
-/* Edges are z-indexed by React Flow; labels get their own z-index so they stay above their line, including a selected (elevated) edge. */
+/* React Flow adds the connected nodes' z-index to an edge (plus 1000 when selected), so labels need a higher z-index to stay above their line. */
 .react-flow__edge-path {
   stroke: var(--edge);
 }
@@ -329,7 +329,7 @@ select,
 }
 .edge-label {
   position: absolute;
-  z-index: 7;
+  z-index: 1100;
   pointer-events: all;
   cursor: pointer;
   font-size: 11.5px;
