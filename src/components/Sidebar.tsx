@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type PointerEvent, type ReactNode } from 'react'
 import type { Architecture, Described } from '../model'
 import { displayName, kindOf } from '../model'
 import type { Selection } from '../context'
@@ -224,8 +224,25 @@ export function Sidebar({ arch, selection, onNavigate, onClose }: Props) {
     body = <div className="note">This entity no longer exists.</div>
   }
 
+  const [width, setWidth] = useState(380)
+  const startResize = (e: PointerEvent<HTMLDivElement>) => e.currentTarget.setPointerCapture(e.pointerId)
+  const onResize = (e: PointerEvent<HTMLDivElement>) => {
+    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
+    setWidth(Math.min(Math.max(window.innerWidth - e.clientX, 260), window.innerWidth * 0.8))
+  }
+  const endResize = (e: PointerEvent<HTMLDivElement>) => e.currentTarget.releasePointerCapture(e.pointerId)
+
   return (
-    <aside className="sidebar">
+    <aside className="sidebar" style={{ width }}>
+      <div
+        className="sidebar-resizer"
+        role="separator"
+        aria-orientation="vertical"
+        onPointerDown={startResize}
+        onPointerMove={onResize}
+        onPointerUp={endResize}
+        onPointerCancel={endResize}
+      />
       <header>
         <div>
           <h2>{title}</h2>

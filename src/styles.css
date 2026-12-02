@@ -356,11 +356,25 @@ select,
 .sidebar {
   width: 380px;
   flex: none;
+  position: relative;
   background: var(--panel);
   border-left: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   min-height: 0;
+}
+.sidebar-resizer {
+  position: absolute;
+  left: -2px;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  cursor: col-resize;
+  z-index: 10;
+  touch-action: none;
+}
+.sidebar-resizer:hover {
+  background: var(--border);
 }
 .sidebar header {
   display: flex;
