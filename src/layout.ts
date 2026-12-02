@@ -5,10 +5,10 @@ import type { GEdge, GNode } from './graph'
 export type LayoutKind = 'layered-down' | 'layered-right' | 'force' | 'stress' | 'radial'
 
 export const LAYOUTS: { id: LayoutKind; label: string }[] = [
+  { id: 'stress', label: 'Stress' },
   { id: 'layered-down', label: 'Layered ↓' },
   { id: 'layered-right', label: 'Layered →' },
   { id: 'force', label: 'Force' },
-  { id: 'stress', label: 'Stress' },
   { id: 'radial', label: 'Radial' },
 ]
 

@@ -26,7 +26,7 @@ interface Loaded {
 
 export default function App() {
   const [loaded, setLoaded] = useState<Loaded | null>(embedded ? { fileName: embedded.fileName, yaml: embedded.yaml } : null)
-  const [layout, setLayout] = useState<LayoutKind>(embedded?.view.layout ?? 'layered-down')
+  const [layout, setLayout] = useState<LayoutKind>(embedded?.view.layout ?? 'stress')
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set(embedded?.view.collapsed ?? []))
   const [selection, setSelection] = useState<Selection | null>(null)
   const [history, setHistory] = useState<{ items: Selection[]; index: number }>({ items: [], index: -1 })
