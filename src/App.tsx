@@ -23,6 +23,7 @@ export default function App() {
   const [layout, setLayout] = useState<LayoutKind>(embedded?.view.layout ?? 'layered-down')
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set(embedded?.view.collapsed ?? []))
   const [selection, setSelection] = useState<Selection | null>(null)
+  const [history, setHistory] = useState<{ items: Selection[]; index: number }>({ items: [], index: -1 })
   const [focus, setFocus] = useState<FocusRequest | null>(null)
   const [dragging, setDragging] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -33,6 +34,7 @@ export default function App() {
   const loadText = useCallback((fileName: string, yaml: string) => {
     setLoaded({ fileName, yaml })
     setSelection(null)
+    setHistory({ items: [], index: -1 })
     setCollapsed(new Set())
     setFocus(null)
   }, [])
@@ -41,6 +43,17 @@ export default function App() {
     async (file: File) => loadText(file.name, await file.text()),
     [loadText],
   )
+
+  const select = useCallback((sel: Selection | null) => {
+    setSelection(sel)
+    if (!sel) return
+    setHistory((h) => {
+      const cur = h.items[h.index]
+      if (cur && JSON.stringify(cur) === JSON.stringify(sel)) return h
+      const items = [...h.items.slice(0, h.index + 1), sel]
+      return { items, index: items.length - 1 }
+    })
+  }, [])
 
   const actions = useMemo<Actions>(
     () => ({
@@ -51,18 +64,18 @@ export default function App() {
           return next
         }),
       selectEdge: (edgeId, connectionIds, source, target) =>
-        setSelection(
+        select(
           connectionIds.length === 1
             ? { type: 'entity', id: connectionIds[0] }
             : { type: 'bundle', edgeId, connectionIds, source, target },
         ),
     }),
-    [],
+    [select],
   )
 
   // Selects an entity from anywhere in the UI, revealing it if it is hidden in a collapsed container.
   const navigate = useCallback(
-    (id: string) => {
+    (id: string, record = true) => {
       if (!arch) return
       let ids = [id]
       const conn = arch.connections[id]
@@ -83,11 +96,23 @@ export default function App() {
           })
         }
       }
-      setSelection({ type: 'entity', id })
+      if (record) select({ type: 'entity', id })
+      else setSelection({ type: 'entity', id })
       setFocus((f) => ({ ids, nonce: (f?.nonce ?? 0) + 1 }))
     },
-    [arch, collapsed],
+    [arch, collapsed, select],
   )
+
+  const step = (delta: -1 | 1) => {
+    const index = history.index + delta
+    const sel = history.items[index]
+    if (!sel) return
+    setHistory({ ...history, index })
+    if (sel.type === 'entity') navigate(sel.id, false)
+    else setSelection(sel)
+  }
+  const canBack = history.index > 0
+  const canForward = history.index < history.items.length - 1
 
   useEffect(() => {
     if (embedded) return
@@ -129,6 +154,16 @@ export default function App() {
         }}
       >
         <header className="toolbar">
+          {arch && (
+            <div className="nav-buttons">
+              <button className="nav-btn" aria-label="Back" title="Back" disabled={!canBack} onClick={() => step(-1)}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
+              </button>
+              <button className="nav-btn" aria-label="Forward" title="Forward" disabled={!canForward} onClick={() => step(1)}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
+              </button>
+            </div>
+          )}
           <strong className="app-title" title={loaded?.fileName}>
             {title}
           </strong>
@@ -192,7 +227,7 @@ export default function App() {
                   layout={layout}
                   selection={selection}
                   focus={focus}
-                  onSelect={setSelection}
+                  onSelect={select}
                 />
               </ReactFlowProvider>
               {selection && (

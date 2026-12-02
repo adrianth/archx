@@ -3,13 +3,37 @@ import type { Architecture, Described } from '../model'
 import { displayName, kindOf } from '../model'
 import type { Selection } from '../context'
 import { ArtifactViewer, UriLine } from './ArtifactViewer'
-import { TypeIcon } from '../icons'
+import { TypeIcon, UiIcon } from '../icons'
 
 interface Props {
   arch: Architecture
   selection: Selection
   onNavigate: (id: string) => void
   onClose: () => void
+}
+
+function Disclosure({ className, summary, children }: { className: string; summary: ReactNode; children?: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <details className={className} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className="disclosure-summary">
+        <UiIcon name={open ? 'chevron-down' : 'chevron-right'} />
+        {summary}
+      </summary>
+      {children}
+    </details>
+  )
+}
+
+function MoreDetails({ id, children }: { id: string; children?: ReactNode }) {
+  return (
+    <Disclosure className="more-details" summary="Details">
+      <Field label="ID">
+        <code className="id">{id}</code>
+      </Field>
+      {children}
+    </Disclosure>
+  )
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -80,12 +104,17 @@ export function Sidebar({ arch, selection, onNavigate, onClose }: Props) {
           {e.artifacts.map((id) => {
             const a = arch.artifacts[id]
             return (
-              <details key={id} className="artifact">
-                <summary>
-                  {displayName(a)} {a.type && <span className="chip">{a.type}</span>}
-                </summary>
+              <Disclosure
+                key={id}
+                className="artifact"
+                summary={
+                  <>
+                    {displayName(a)} {a.type && <span className="chip">{a.type}</span>}
+                  </>
+                }
+              >
                 <ArtifactViewer artifact={a} />
-              </details>
+              </Disclosure>
             )
           })}
         </section>
@@ -116,16 +145,6 @@ export function Sidebar({ arch, selection, onNavigate, onClose }: Props) {
         </section>
       )}
     </>
-  )
-
-  const moreDetails = (id: string, children: ReactNode) => (
-    <details className="more-details">
-      <summary>Details</summary>
-      <Field label="ID">
-        <code className="id">{id}</code>
-      </Field>
-      {children}
-    </details>
   )
 
   const common = (e: Described) => (
@@ -169,13 +188,10 @@ export function Sidebar({ arch, selection, onNavigate, onClose }: Props) {
         )}
         {references(c)}
         {metadata(c)}
-        {moreDetails(
-          c.id,
-          <>
-            {c.container && <Field label="Container">{link(c.container)}</Field>}
-            {connectionLists(outgoing, incoming)}
-          </>,
-        )}
+        <MoreDetails id={c.id}>
+          {c.container && <Field label="Container">{link(c.container)}</Field>}
+          {connectionLists(outgoing, incoming)}
+        </MoreDetails>
       </>
     )
   } else if (arch.containers[selection.id]) {
@@ -190,17 +206,14 @@ export function Sidebar({ arch, selection, onNavigate, onClose }: Props) {
         {common(c)}
         {references(c)}
         {metadata(c)}
-        {moreDetails(
-          c.id,
-          <>
-            <section>
-              <h3>Components ({members.length})</h3>
-              {members.length === 0 && <div className="note">No components belong to this container.</div>}
-              {members.map((m) => link(m.id))}
-            </section>
-            {connectionLists(outgoing, incoming)}
-          </>,
-        )}
+        <MoreDetails id={c.id}>
+          <section>
+            <h3>Components ({members.length})</h3>
+            {members.length === 0 && <div className="note">No components belong to this container.</div>}
+            {members.map((m) => link(m.id))}
+          </section>
+          {connectionLists(outgoing, incoming)}
+        </MoreDetails>
       </>
     )
   } else if (arch.connections[selection.id]) {
@@ -216,7 +229,7 @@ export function Sidebar({ arch, selection, onNavigate, onClose }: Props) {
         {c.protocol && <Field label="Protocol">{c.protocol}</Field>}
         {references(c)}
         {metadata(c)}
-        {moreDetails(c.id, null)}
+        <MoreDetails id={c.id} />
       </>
     )
   } else {

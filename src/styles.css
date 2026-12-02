@@ -494,7 +494,6 @@ select,
   margin-bottom: 8px;
 }
 .artifact summary {
-  cursor: pointer;
   padding: 7px 10px;
 }
 .artifact-body {
@@ -612,8 +611,40 @@ li.sev-info .sev-dot {
   padding-top: 8px;
   border-top: 1px solid #e5e7eb;
 }
-.sidebar .more-details > summary {
+.disclosure-summary {
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  list-style: none;
+}
+.disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+.sidebar .more-details > summary {
   font-weight: 600;
   margin-bottom: 8px;
+}
+
+.nav-buttons {
+  display: flex;
+  gap: 2px;
+}
+.nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+}
+.nav-btn:hover:not(:disabled) {
+  background: rgba(128, 128, 128, 0.2);
+}
+.nav-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
 }

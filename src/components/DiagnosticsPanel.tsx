@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { Architecture, Diagnostic } from '../model'
 import { displayName } from '../model'
+import { UiIcon } from '../icons'
 
 export function DiagnosticsPanel({
   diagnostics,
@@ -27,7 +28,7 @@ export function DiagnosticsPanel({
         {counts.warning > 0 && <span className="badge sev-warning">{counts.warning} warnings</span>}
         {counts.info > 0 && <span className="badge sev-info">{counts.info} notes</span>}
         <span className="spacer" />
-        <span>{open ? '▾' : '▴'}</span>
+        <UiIcon name={open ? 'chevron-down' : 'chevron-right'} />
       </button>
       {open && (
         <ul>
