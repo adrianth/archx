@@ -50,6 +50,19 @@ export default function App() {
     [loadText],
   )
 
+  const loadFromClipboard = useCallback(async () => {
+    try {
+      const text = await navigator.clipboard.readText()
+      if (!text.trim()) {
+        window.alert('Clipboard is empty.')
+        return
+      }
+      loadText('clipboard.yaml', text)
+    } catch {
+      window.alert('Could not read the clipboard. Your browser may require permission, or try pasting with Ctrl/Cmd+V instead.')
+    }
+  }, [loadText])
+
   const select = useCallback((sel: Selection | null) => {
     setSelection(sel)
     if (!sel) return
@@ -130,6 +143,21 @@ export default function App() {
       window.removeEventListener('drop', prevent)
     }
   }, [])
+
+  // Lets the user paste YAML with Ctrl/Cmd+V as long as no form field is focused.
+  useEffect(() => {
+    if (embedded) return
+    const onPaste = (e: ClipboardEvent) => {
+      const target = e.target as HTMLElement | null
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return
+      const text = e.clipboardData?.getData('text/plain')
+      if (!text?.trim()) return
+      e.preventDefault()
+      loadText('clipboard.yaml', text)
+    }
+    window.addEventListener('paste', onPaste)
+    return () => window.removeEventListener('paste', onPaste)
+  }, [embedded, loadText])
 
   const title = arch?.document?.name ?? loaded?.fileName ?? 'Architecture Explorer'
 
@@ -218,6 +246,7 @@ export default function App() {
                 }}
               />
               <button onClick={() => fileInput.current?.click()}>{loaded ? 'Replace YAML…' : 'Open YAML…'}</button>
+              <button onClick={() => void loadFromClipboard()}>Paste YAML</button>
               {loaded && (
                 <button
                   className="primary"
@@ -252,11 +281,12 @@ export default function App() {
           ) : (
             <div className="empty">
               <h1>Architecture Explorer</h1>
-              <p>Drop a YAML architecture file here, or open one to explore it.</p>
+              <p>Drop a YAML architecture file here, open one, or paste it from your clipboard.</p>
               <div className="empty-actions">
                 <button className="primary" onClick={() => fileInput.current?.click()}>
                   Open YAML…
                 </button>
+                <button onClick={() => void loadFromClipboard()}>Paste YAML</button>
                 <button onClick={() => loadText('sample.yaml', sampleYaml)}>Load sample</button>
               </div>
               {result && result.diagnostics.length > 0 && (
