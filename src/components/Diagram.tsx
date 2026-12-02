@@ -37,6 +37,9 @@ interface Props {
   onSelect: (s: Selection | null) => void
 }
 
+// React Flow 13 reads a numeric padding as pixels, so use a string for a screen-relative margin.
+const FIT_PADDING = '1%'
+
 type FlowNode = Node<ComponentData | ContainerData>
 type FlowEdge = Edge<FloatingEdgeData>
 
@@ -152,7 +155,7 @@ export function Diagram({ arch, collapsed, layout, selection, focus, onSelect }:
           if (id !== runId.current) return
           if (fitAllNext.current) {
             fitAllNext.current = false
-            void fitView({ duration: 500, padding: 0.15 })
+            void fitView({ duration: 500, padding: FIT_PADDING })
           } else if (focusRef.current) {
             applyFocus(focusRef.current)
           }
@@ -229,7 +232,7 @@ export function Diagram({ arch, collapsed, layout, selection, focus, onSelect }:
       >
         <Background gap={24} />
         <Controls showInteractive={false} showFitView={false} showZoom={false}>
-          <ControlButton onClick={() => void fitView({ duration: 300, padding: 0.15 })} title="Fit view" aria-label="Fit view">
+          <ControlButton onClick={() => void fitView({ duration: 300, padding: FIT_PADDING })} title="Fit view" aria-label="Fit view">
             <UiIcon name="scan" size={23} />
           </ControlButton>
           <ControlButton
