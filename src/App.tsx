@@ -238,67 +238,73 @@ export default function App() {
                   </select>
                 </label>
               )}
-              <button
-                className="toolbar-button"
-                title="Expand all"
-                aria-label="Expand all"
-                disabled={containers.length === 0}
-                onClick={() => setCollapsed(new Set())}
-              >
-                <UiIcon name="copy-plus" />
-              </button>
-              <button
-                className="toolbar-button"
-                title="Collapse all"
-                aria-label="Collapse all"
-                disabled={containers.length === 0}
-                onClick={() => setCollapsed(new Set(containers))}
-              >
-                <UiIcon name="copy-minus" />
-              </button>
             </>
           )}
-          <button
-            className="toolbar-button"
-            title={`Theme: ${themeMode} (click to change)`}
-            aria-label="Toggle color theme"
-            onClick={() => setThemeMode(NEXT_THEME[themeMode])}
-          >
-            <UiIcon name={THEME_ICON[themeMode]} />
-          </button>
-          {!embedded && (
-            <>
-              <input
-                ref={fileInput}
-                type="file"
-                accept=".yaml,.yml,text/yaml"
-                hidden
-                onChange={(e) => {
-                  const f = e.target.files?.[0]
-                  if (f) void loadFile(f)
-                  e.target.value = ''
-                }}
-              />
-              <button onClick={() => fileInput.current?.click()}>Open YAML</button>
-              <button onClick={() => void loadFromClipboard()}>Paste YAML</button>
-              <button
-                className="icon-btn"
-                title="Copy the AI prompt template used to generate an architecture YAML file"
-                onClick={() => void copyPromptTemplate()}
-              >
-                <UiIcon name={promptCopied ? 'check' : 'copy'} /> {promptCopied ? 'Copied!' : 'Copy AI prompt'}
-              </button>
-              {loaded && (
+          <div className="toolbar-actions">
+            {arch && (
+              <>
                 <button
-                  disabled={!arch || !canExport}
-                  title={canExport ? 'Download a standalone HTML file' : 'Available in the production build (npm run build)'}
-                  onClick={exportHtml}
+                  className="toolbar-button"
+                  title="Expand all"
+                  aria-label="Expand all"
+                  disabled={containers.length === 0}
+                  onClick={() => setCollapsed(new Set())}
                 >
-                  Export HTML
+                  <UiIcon name="copy-plus" />
                 </button>
-              )}
-            </>
-          )}
+                <button
+                  className="toolbar-button"
+                  title="Collapse all"
+                  aria-label="Collapse all"
+                  disabled={containers.length === 0}
+                  onClick={() => setCollapsed(new Set(containers))}
+                >
+                  <UiIcon name="copy-minus" />
+                </button>
+              </>
+            )}
+            <button
+              className="toolbar-button"
+              title={`Theme: ${themeMode} (click to change)`}
+              aria-label="Toggle color theme"
+              onClick={() => setThemeMode(NEXT_THEME[themeMode])}
+            >
+              <UiIcon name={THEME_ICON[themeMode]} />
+            </button>
+            {!embedded && (
+              <>
+                <input
+                  ref={fileInput}
+                  type="file"
+                  accept=".yaml,.yml,text/yaml"
+                  hidden
+                  onChange={(e) => {
+                    const f = e.target.files?.[0]
+                    if (f) void loadFile(f)
+                    e.target.value = ''
+                  }}
+                />
+                <button onClick={() => fileInput.current?.click()}>Open YAML</button>
+                <button onClick={() => void loadFromClipboard()}>Paste YAML</button>
+                <button
+                  className="icon-btn"
+                  title="Copy the AI prompt template used to generate an architecture YAML file"
+                  onClick={() => void copyPromptTemplate()}
+                >
+                  <UiIcon name={promptCopied ? 'check' : 'copy'} /> {promptCopied ? 'Copied!' : 'Copy AI prompt'}
+                </button>
+                {loaded && (
+                  <button
+                    disabled={!arch || !canExport}
+                    title={canExport ? 'Download a standalone HTML file' : 'Available in the production build (npm run build)'}
+                    onClick={exportHtml}
+                  >
+                    Export HTML
+                  </button>
+                )}
+              </>
+            )}
+          </div>
         </header>
 
         <main className="main">

@@ -73,6 +73,7 @@ button {
   border-radius: 6px;
   padding: 5px 11px;
   cursor: pointer;
+  white-space: nowrap;
 }
 button:hover:not(:disabled) {
   border-color: var(--accent);
@@ -111,6 +112,13 @@ button.primary {
   background: var(--panel);
   border-bottom: 1px solid var(--border);
   flex-wrap: wrap;
+}
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: nowrap;
+  margin-left: auto;
 }
 .app-title {
   max-width: 280px;
@@ -672,6 +680,7 @@ li.sev-info .sev-dot {
 }
 .empty-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   justify-content: center;
 }
