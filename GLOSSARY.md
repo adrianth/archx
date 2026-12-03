@@ -19,8 +19,14 @@ _Avoid_: Node, service, module
 A directed relationship from one component or container to another.
 _Avoid_: Edge, link, dependency
 
-**Connection type**:
-How a connection communicates: `synchronous` (solid line), or `asynchronous`, `event` (broker-mediated publish/subscribe) or `batch` (scheduled or file transfer), all drawn dashed. Anything else, including the retired `publish-subscribe` and `database-access`, is flagged with a warning.
+**Connection interaction**:
+Whether the caller waits for a reply: `sync` (solid line) or `async` (dashed line). Anything else is flagged with a warning.
+
+**Connection style**:
+How the connection is carried: `request-response`, `event` (broker-mediated publish/subscribe), `command`, `batch` (scheduled or file transfer) or `stream` (ordered, replayable log). Independent of interaction, so `event` and `batch` are usually `async`. Unknown values are flagged with a warning. The retired `type` field is still read: `synchronous` maps to `sync` and `request-response`, `asynchronous` to `async`, `event` and `batch` to `async` with the matching style, and the retired `publish-subscribe` and `database-access` are flagged with a warning.
+
+**Confidence**:
+How well the sources support a component or connection: `verified` (seen in code or config), `documented` (stated in a document only), `inferred` (deduced from indirect evidence) or `unknown`. Optional; unknown values are flagged with a warning and dropped.
 
 **Source**:
 A reference to information that describes an entity, such as a Confluence page or repository.

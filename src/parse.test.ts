@@ -63,23 +63,57 @@ describe('parseArchitecture', () => {
     expect(architecture!.components['Bad_Id']).toBeDefined()
   })
 
-  it('warns on retired and unknown connection types, mapping retired ones', () => {
+  it('maps legacy and retired connection types onto interaction and style', () => {
     const { architecture, diagnostics } = parseArchitecture(
       doc(
         'components:\n  - id: a\n  - id: b\nconnections:\n' +
-          ['publish-subscribe', 'database-access', 'batch', 'smoke-signal']
+          ['publish-subscribe', 'database-access', 'batch', 'synchronous', 'smoke-signal']
             .map((t, i) => `  - id: c${i}\n    from: a\n    to: b\n    type: ${t}\n`)
             .join(''),
       ),
     )
-    expect(architecture!.connections.c0.type).toBe('event')
-    expect(architecture!.connections.c1.type).toBe('synchronous')
-    expect(architecture!.connections.c2.type).toBe('batch')
-    expect(diagnostics.filter((d) => /unknown type/.test(d.message)).map((d) => d.entityId)).toEqual([
-      'c0',
-      'c1',
-      'c3',
-    ])
+    expect(architecture!.connections.c0).toMatchObject({ interaction: 'async', style: 'event' })
+    expect(architecture!.connections.c1).toMatchObject({ interaction: 'sync', style: 'request-response' })
+    expect(architecture!.connections.c2).toMatchObject({ interaction: 'async', style: 'batch' })
+    expect(architecture!.connections.c3).toMatchObject({ interaction: 'sync', style: 'request-response' })
+    expect(architecture!.connections.c0).not.toHaveProperty('type')
+    expect(diagnostics.filter((d) => /unknown type/.test(d.message)).map((d) => d.entityId)).toEqual(['c4'])
+    expect(diagnostics.filter((d) => /retired type/.test(d.message)).map((d) => d.entityId)).toEqual(['c0', 'c1'])
+  })
+
+  it('keeps interaction and style as given and drops unknown values', () => {
+    const { architecture, diagnostics } = parseArchitecture(
+      doc(
+        'components:\n  - id: a\n  - id: b\nconnections:\n' +
+          '  - id: c0\n    from: a\n    to: b\n    interaction: async\n    style: stream\n' +
+          '  - id: c1\n    from: a\n    to: b\n    interaction: maybe\n    style: telepathy\n',
+      ),
+    )
+    expect(architecture!.connections.c0).toMatchObject({ interaction: 'async', style: 'stream' })
+    expect(architecture!.connections.c1.interaction).toBeUndefined()
+    expect(architecture!.connections.c1.style).toBeUndefined()
+    expect(diagnostics.filter((d) => d.severity === 'warning').map((d) => d.entityId)).toEqual(['c1', 'c1'])
+  })
+
+  it('defaults component aliases to an empty list and keeps given aliases', () => {
+    const { architecture } = parseArchitecture(
+      doc('components:\n  - id: a\n    aliases: [Billing, Invoicer]\n  - id: b\n'),
+    )
+    expect(architecture!.components.a.aliases).toEqual(['Billing', 'Invoicer'])
+    expect(architecture!.components.b.aliases).toEqual([])
+  })
+
+  it('keeps valid confidence on components and connections and drops unknown values with a warning', () => {
+    const { architecture, diagnostics } = parseArchitecture(
+      doc(
+        'components:\n  - id: a\n    confidence: verified\n  - id: b\n    confidence: guessed\n' +
+          'connections:\n  - id: c0\n    from: a\n    to: b\n    confidence: inferred\n',
+      ),
+    )
+    expect(architecture!.components.a.confidence).toBe('verified')
+    expect(architecture!.components.b.confidence).toBeUndefined()
+    expect(architecture!.connections.c0.confidence).toBe('inferred')
+    expect(diagnostics.filter((d) => d.severity === 'warning').map((d) => d.entityId)).toEqual(['b'])
   })
 
   it('preserves unknown types and metadata', () => {

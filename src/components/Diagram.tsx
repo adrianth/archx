@@ -143,7 +143,7 @@ export function Diagram({ arch, collapsed, layout, selection, focus, onSelect }:
           markerEnd: { type: MarkerType.ArrowClosed, width: 18, height: 18, color: 'var(--edge)' },
           data: {
             label: e.label,
-            type: e.type,
+            interaction: e.interaction,
             connectionIds: e.connectionIds,
             hasReverse: e.hasReverse,
             bundled: e.connectionIds.length > 1,

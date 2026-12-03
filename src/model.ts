@@ -17,13 +17,30 @@ export interface Component extends Described {
   technology: string[]
   owner?: string
   repoUrl: string[]
+  aliases: string[]
+  confidence?: Confidence
 }
+
+/** Whether the caller waits for a response (`sync`) or not (`async`). */
+export type Interaction = 'sync' | 'async'
+
+/** How the connection is scheduled or carried. */
+export type Style = 'request-response' | 'event' | 'command' | 'batch' | 'stream'
+
+/** How well the entity is supported by the sources: checked, written down, deduced, or not known. */
+export type Confidence = 'verified' | 'documented' | 'inferred' | 'unknown'
+
+export const INTERACTIONS: readonly Interaction[] = ['sync', 'async']
+export const STYLES: readonly Style[] = ['request-response', 'event', 'command', 'batch', 'stream']
+export const CONFIDENCES: readonly Confidence[] = ['verified', 'documented', 'inferred', 'unknown']
 
 export interface Connection extends Described {
   from?: string
   to?: string
-  type?: string
+  interaction?: Interaction
+  style?: Style
   protocol?: string
+  confidence?: Confidence
 }
 
 export interface Source {

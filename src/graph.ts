@@ -1,4 +1,4 @@
-import type { Architecture } from './model'
+import type { Architecture, Interaction, Style } from './model'
 import { hasEndpoints } from './parse'
 
 export interface GNode {
@@ -15,7 +15,8 @@ export interface GEdge {
   target: string
   connectionIds: string[]
   label?: string
-  type?: string
+  interaction?: Interaction
+  style?: Style
   hasReverse?: boolean
 }
 
@@ -69,18 +70,24 @@ export function projectGraph(arch: Architecture, collapsed: ReadonlySet<string>)
   for (const g of groups.values()) {
     const conns = g.ids.map((id) => arch.connections[id])
     const single = conns.length === 1
-    const types = new Set(conns.map((c) => c.type))
     edges.push({
       id: single ? conns[0].id : bundleId(g.source, g.target),
       source: g.source,
       target: g.target,
       connectionIds: g.ids,
       label: single ? conns[0].name || conns[0].protocol : `${conns.length} connections`,
-      type: types.size === 1 ? conns[0].type : undefined,
+      interaction: sharedValue(conns.map((c) => c.interaction)),
+      style: sharedValue(conns.map((c) => c.style)),
       hasReverse: groups.has(`${g.target}\u0000${g.source}`),
     })
   }
   return { nodes, edges }
+}
+
+/** The value all items share, or undefined when they differ. */
+const sharedValue = <T>(values: (T | undefined)[]): T | undefined => {
+  const distinct = new Set(values)
+  return distinct.size === 1 ? values[0] : undefined
 }
 
 /** Ids of containers that have at least one member. */

@@ -8,6 +8,7 @@ document:
   id: kebab-case-id
   name: Human readable name
   description: optional
+  lastReviewed: 2026-12-01
 containers: # logical groupings of components (NOT deployment units); no nesting
   - id: ...
     name: ...
@@ -15,12 +16,14 @@ containers: # logical groupings of components (NOT deployment units); no nesting
 components:
   - id: ...
     name: ...
-    type: service | api | database | storage | ui | queue | topic | stream | library | external   # other values allowed
+    aliases: [<other names>] # optional; alternative names people search for (e.g. legacy or colloquial names)
+    type: service | api | database | storage | ui | queue | topic | stream | library | user | external | other
     description: what it does and its responsibilities
     container: <container id> # optional; at most one; omit if ungrouped
     technology: [Java, Kafka]
     owner: <owner team> # optional; who owns this component
-    repoUrl: https://github.com/org/repo # optional; repository URL (or a list of URLs) holding the component code; never invent
+    repoUrl: [https://github.com/org/repo] # optional; repository URL (or a list of URLs) holding the component code; never invent
+    confidence: verified | documented | inferred | unknown # optional; how well the sources support this component
     sources: [<source id>]
     artifacts: [<artifact id>]
 connections: # directed; from/to may be components OR containers
@@ -28,14 +31,22 @@ connections: # directed; from/to may be components OR containers
     name: short label
     from: <component or container id>
     to: <component or container id>
-    type: synchronous | asynchronous | event | batch
+    interaction: sync | async
+    style: request-response | event | command | batch | stream
     protocol: REST | gRPC | Kafka | SQL ...
+    confidence: verified | documented | inferred | unknown # optional; how well the sources support this connection
     description: what flows and why
     sources: [...]
     artifacts: [...]
+flows:
+  - id: search-flow
+    name: Browse and search
+    steps:
+      - connection: api-gw-to-search
+        name: Request is sent to search service
 sources: # where the information came from
   - id: ...
-    type: confluence | github | document | url
+    type: confluence | github | document | url | jira | adr | diagram | meeting-notes | code
     title: ...
     uri: https://... # full URL; never invent URLs
 artifacts: # technical document artifacts attached to entities
@@ -44,7 +55,7 @@ artifacts: # technical document artifacts attached to entities
     format: yaml | json | mermaid | markdown | plaintext
     title: ...
     uri: https://... # and/or
-    content: |       # embedded text, only if short (<60 lines)
+    content: |       # embedded text, only if short (<100 lines)
       ...
 ```
 
@@ -55,6 +66,7 @@ artifacts: # technical document artifacts attached to entities
 3. Components belong to at most one container. Do not list components inside containers; set `container` on the component.
 4. Connections are directed: `from` is the caller/producer, `to` is the callee/consumer. Create a container-level connection only if the documentation describes one at that level; do not duplicate it for every member.
 5. Only include what is evidenced in the documents or code (service calls, HTTP clients, topics, queues, DB access, API specs). Do not invent components, connections, URLs, or technologies. If unsure, omit the field and list it under "Assumptions & gaps".
+5a. Set `confidence` on components and connections: `verified` = seen directly in code or config; `documented` = stated in a document but not checked in code; `inferred` = deduced from indirect evidence; `unknown` = you cannot tell. Use `inferred` or `unknown` rather than leaving a claim unmarked.
 6. Don't abuse the `external` component type; only use it for real third-party systems that are to be treated like black boxes.
 7. Use 5-15 containers/top-level groupings at most; group by business capability or domain, not by technology layer, unless the documents do otherwise.
 6a. Messaging types: `queue` = point-to-point, consumed messages are removed (SQS, RabbitMQ); `topic` = publish/subscribe fan-out (SNS, Kafka topics); `stream` = ordered, replayable shard/partition log (Kinesis). Put the product in `technology`.

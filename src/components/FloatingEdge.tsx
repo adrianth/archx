@@ -8,10 +8,11 @@ import {
   type InternalNode,
 } from '@xyflow/react'
 import { useActions } from '../context'
+import type { Interaction } from '../model'
 
 export interface FloatingEdgeData extends Record<string, unknown> {
   label?: string
-  type?: string
+  interaction?: Interaction
   connectionIds: string[]
   hasReverse?: boolean
   bundled?: boolean
@@ -39,10 +40,8 @@ function borderPoint(r: Rect, tx: number, ty: number): [number, number] {
   return [r.cx + dx * scale, r.cy + dy * scale]
 }
 
-export const edgeDash = (type?: string): string | undefined => {
-  if (type === 'asynchronous' || type === 'event' || type === 'batch') return '7 5'
-  return undefined
-}
+export const edgeDash = (interaction?: Interaction): string | undefined =>
+  interaction === 'async' ? '7 5' : undefined
 
 export function FloatingEdge({ id, source, target, data, selected, markerEnd }: EdgeProps<Edge<FloatingEdgeData>>) {
   const s = useInternalNode(source)
@@ -108,7 +107,7 @@ export function FloatingEdge({ id, source, target, data, selected, markerEnd }: 
         interactionWidth={data.hasReverse ? 12 : 16}
         className={selected ? 'edge-selected' : undefined}
         style={{
-          strokeDasharray: edgeDash(data.type),
+          strokeDasharray: edgeDash(data.interaction),
           strokeWidth: data.bundled ? 2.5 : 1.6,
         }}
       />

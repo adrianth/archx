@@ -282,7 +282,8 @@ connections:
     name: API requests
     from: member-app
     to: zuul-gateway
-    type: synchronous
+    interaction: sync
+    style: request-response
     protocol: HTTPS
     description: All device traffic enters through the gateway
     sources: [zuul-repo]
@@ -293,7 +294,8 @@ connections:
     name: Validate token
     from: zuul-gateway
     to: auth-service
-    type: synchronous
+    interaction: sync
+    style: request-response
     protocol: REST
     description: Gateway filters verify the caller before routing
     sources: [zuul-repo]
@@ -302,7 +304,8 @@ connections:
     name: Browse and search
     from: zuul-gateway
     to: catalog-service
-    type: synchronous
+    interaction: sync
+    style: request-response
     protocol: REST
     description: Routes browse and search calls
     sources: [zuul-repo]
@@ -310,7 +313,8 @@ connections:
     name: Personalized rows
     from: zuul-gateway
     to: recommendation-service
-    type: synchronous
+    interaction: sync
+    style: request-response
     protocol: REST
     description: Fetches personalized home page rows
     sources: [netflix-tech-blog]
@@ -318,7 +322,8 @@ connections:
     name: Start playback
     from: zuul-gateway
     to: playback-service
-    type: synchronous
+    interaction: sync
+    style: request-response
     protocol: gRPC
     description: Requests playback authorization and manifest
     sources: [netflix-tech-blog]
@@ -327,7 +332,8 @@ connections:
     name: Account and profile
     from: zuul-gateway
     to: member-service
-    type: synchronous
+    interaction: sync
+    style: request-response
     protocol: REST
     description: Reads and updates account data
     sources: [zuul-repo]
@@ -335,7 +341,8 @@ connections:
     name: Discover services
     from: zuul-gateway
     to: eureka
-    type: synchronous
+    interaction: sync
+    style: request-response
     protocol: REST
     description: Resolves healthy service instances for routing
     sources: [eureka-repo]
@@ -343,7 +350,8 @@ connections:
     name: Persist member data
     from: member-service
     to: cassandra-cluster
-    type: synchronous
+    interaction: sync
+    style: request-response
     protocol: CQL
     description: Stores profiles and plan data
     sources: [cassandra-site]
@@ -352,7 +360,8 @@ connections:
     name: Cache profiles
     from: member-service
     to: evcache
-    type: synchronous
+    interaction: sync
+    style: request-response
     protocol: Memcached
     description: Reads through the cache to avoid hitting Cassandra on every request
     sources: [evcache-repo]
@@ -360,7 +369,8 @@ connections:
     name: Cache titles
     from: catalog-service
     to: evcache
-    type: synchronous
+    interaction: sync
+    style: request-response
     protocol: Memcached
     description: Serves hot catalog data from memory
     sources: [evcache-repo]
@@ -368,7 +378,8 @@ connections:
     name: Title metadata
     from: recommendation-service
     to: catalog-service
-    type: synchronous
+    interaction: sync
+    style: request-response
     protocol: gRPC
     description: Enriches ranked titles with metadata and artwork
     sources: [netflix-tech-blog]
@@ -376,7 +387,8 @@ connections:
     name: Read viewing history
     from: recommendation-service
     to: cassandra-cluster
-    type: synchronous
+    interaction: sync
+    style: request-response
     protocol: CQL
     description: Reads viewing history used as ranking input
     sources: [netflix-tech-blog]
@@ -385,7 +397,8 @@ connections:
     name: Check entitlement
     from: playback-service
     to: member-service
-    type: synchronous
+    interaction: sync
+    style: request-response
     protocol: gRPC
     description: Verifies the plan allows the requested quality and device count
     sources: [netflix-tech-blog]
@@ -393,7 +406,8 @@ connections:
     name: Select stream URLs
     from: playback-service
     to: open-connect
-    type: synchronous
+    interaction: sync
+    style: request-response
     protocol: HTTPS
     description: Steers the device to the best Open Connect appliance and returns signed URLs
     sources: [open-connect-site]
@@ -402,7 +416,8 @@ connections:
     name: Stream video
     from: member-app
     to: open-connect
-    type: synchronous
+    interaction: sync
+    style: request-response
     protocol: HTTPS
     description: Adaptive bitrate video segments are downloaded directly from the CDN
     sources: [open-connect-site]
@@ -410,7 +425,8 @@ connections:
     name: Playback telemetry
     from: member-app
     to: viewing-events
-    type: event
+    interaction: async
+    style: event
     protocol: Kafka
     description: Devices report playback and UI events
     sources: [keystone-blog]
@@ -419,7 +435,8 @@ connections:
     name: Process events
     from: viewing-events
     to: keystone-pipeline
-    type: event
+    interaction: async
+    style: event
     protocol: Kafka
     description: Stream processing filters, enriches and routes events
     sources: [keystone-blog]
@@ -427,7 +444,8 @@ connections:
     name: Land events
     from: keystone-pipeline
     to: data-lake
-    type: batch
+    interaction: async
+    style: batch
     protocol: S3
     description: Writes batches of processed events for analytics and ML training
     sources: [keystone-blog]
@@ -435,7 +453,7 @@ connections:
     name: Update history
     from: keystone-pipeline
     to: cassandra-cluster
-    type: asynchronous
+    interaction: async
     protocol: CQL
     description: Updates viewing history from processed events
     sources: [keystone-blog]
@@ -443,7 +461,7 @@ connections:
     name: Schedule encodes
     from: conductor
     to: encode-job-queue
-    type: asynchronous
+    interaction: async
     protocol: SQS
     description: Workflow tasks enqueue encoding jobs
     sources: [conductor-repo]
@@ -451,7 +469,7 @@ connections:
     name: Consume encode jobs
     from: encode-job-queue
     to: encoding-pipeline
-    type: asynchronous
+    interaction: async
     protocol: SQS
     description: Workers pull one job at a time
     sources: [netflix-tech-blog]
@@ -459,7 +477,8 @@ connections:
     name: Publish encodes
     from: encoding-pipeline
     to: open-connect
-    type: batch
+    interaction: async
+    style: batch
     protocol: HTTPS
     description: Pushes encoded files to the CDN fill process
     sources: [open-connect-site]
@@ -467,7 +486,8 @@ connections:
     name: Charge subscription
     from: member-service
     to: payment-provider
-    type: synchronous
+    interaction: sync
+    style: request-response
     protocol: HTTPS
     description: Bills members at renewal
     sources: [netflix-tech-blog]
@@ -476,7 +496,8 @@ connections:
     name: Runs on
     from: platform-services
     to: aws
-    type: synchronous
+    interaction: sync
+    style: request-response
     protocol: AWS APIs
     description: Container-level connection; platform services are hosted on AWS
     sources: [netflix-tech-blog]
@@ -484,7 +505,8 @@ connections:
     name: Uses platform services
     from: member-experience
     to: platform-services
-    type: synchronous
+    interaction: sync
+    style: request-response
     protocol: REST
     description: Container-level connection for discovery, caching and telemetry; drawn even when Member Experience is expanded
     sources: [eureka-repo, atlas-repo]

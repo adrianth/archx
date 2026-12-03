@@ -229,13 +229,19 @@ export function Sidebar({ arch, selection, onNavigate, canBack, canForward, onBa
             <Chips items={c.technology} />
           </Field>
         )}
+        {c.aliases.length > 0 && (
+          <Field label="Aliases">
+            <Chips items={c.aliases} />
+          </Field>
+        )}
+        {c.confidence && <Field label="Confidence">{c.confidence}</Field>}
         {c.owner && <Field label="Owner">{c.owner}</Field>}
         {c.repoUrl.length > 0 && (
           <Field label={c.repoUrl.length > 1 ? 'Repositories' : 'Repository'}>
             {c.repoUrl.map((r) => (
               <div key={r}>
                 {/^https?:\/\//i.test(r) ? (
-                  <a href={r} target="_blank" rel="noreferrer">
+                  <a href={r} target="_blank" rel="noreferrer" className="uri">
                     {r}
                   </a>
                 ) : (
@@ -284,8 +290,10 @@ export function Sidebar({ arch, selection, onNavigate, canBack, canForward, onBa
         {common(c)}
         <Field label="From">{c.from ? link(c.from) : <span className="muted">not set</span>}</Field>
         <Field label="To">{c.to ? link(c.to) : <span className="muted">not set</span>}</Field>
-        {c.type && <Field label="Type">{c.type}</Field>}
+        {c.interaction && <Field label="Interaction">{c.interaction}</Field>}
+        {c.style && <Field label="Style">{c.style}</Field>}
         {c.protocol && <Field label="Protocol">{c.protocol}</Field>}
+        {c.confidence && <Field label="Confidence">{c.confidence}</Field>}
         {references(c)}
         {metadata(c)}
         <MoreDetails id={c.id} />

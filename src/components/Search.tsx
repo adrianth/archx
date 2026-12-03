@@ -6,6 +6,7 @@ interface Hit {
   id: string
   kind: 'container' | 'component' | 'connection'
   label: string
+  aliases: string[]
 }
 
 export function Search({ arch, onPick }: { arch: Architecture; onPick: (id: string) => void }) {
@@ -16,11 +17,18 @@ export function Search({ arch, onPick }: { arch: Architecture; onPick: (id: stri
     const q = query.trim().toLowerCase()
     if (!q) return []
     const all: Hit[] = [
-      ...Object.values(arch.containers).map((e) => ({ id: e.id, kind: 'container' as const, label: displayName(e) })),
-      ...Object.values(arch.components).map((e) => ({ id: e.id, kind: 'component' as const, label: displayName(e) })),
-      ...Object.values(arch.connections).map((e) => ({ id: e.id, kind: 'connection' as const, label: displayName(e) })),
+      ...Object.values(arch.containers).map((e) => ({ id: e.id, kind: 'container' as const, label: displayName(e), aliases: [] })),
+      ...Object.values(arch.components).map((e) => ({ id: e.id, kind: 'component' as const, label: displayName(e), aliases: e.aliases })),
+      ...Object.values(arch.connections).map((e) => ({ id: e.id, kind: 'connection' as const, label: displayName(e), aliases: [] })),
     ]
-    return all.filter((h) => h.label.toLowerCase().includes(q) || h.id.toLowerCase().includes(q)).slice(0, 12)
+    return all
+      .filter(
+        (h) =>
+          h.label.toLowerCase().includes(q) ||
+          h.id.toLowerCase().includes(q) ||
+          h.aliases.some((a) => a.toLowerCase().includes(q)),
+      )
+      .slice(0, 12)
   }, [arch, query])
 
   const pick = (id: string) => {
@@ -33,7 +41,7 @@ export function Search({ arch, onPick }: { arch: Architecture; onPick: (id: stri
     <div className="search">
       <input
         type="search"
-        placeholder="Search by name or ID…"
+        placeholder="Search by name, ID, or alias…"
         value={query}
         onChange={(e) => {
           setQuery(e.target.value)

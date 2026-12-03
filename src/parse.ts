@@ -4,22 +4,34 @@ import type {
   Architecture,
   Artifact,
   Component,
+  Confidence,
   Connection,
   Container,
   Diagnostic,
   EntityKind,
+  Interaction,
   Severity,
   Source,
+  Style,
 } from './model'
-import { kindOf } from './model'
+import { CONFIDENCES, INTERACTIONS, STYLES, kindOf } from './model'
 
 const ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
-const CONNECTION_TYPES = ['synchronous', 'asynchronous', 'event', 'batch']
-const REMOVED_CONNECTION_TYPES: Record<string, string> = {
-  'publish-subscribe': 'event',
-  'database-access': 'synchronous',
+/** Pre-split `type` values, mapped to the equivalent interaction and style. */
+const LEGACY_CONNECTION_TYPES: Record<string, { interaction: Interaction; style?: Style }> = {
+  synchronous: { interaction: 'sync', style: 'request-response' },
+  asynchronous: { interaction: 'async' },
+  event: { interaction: 'async', style: 'event' },
+  batch: { interaction: 'async', style: 'batch' },
 }
+const RETIRED_CONNECTION_TYPES: Record<string, { interaction: Interaction; style?: Style }> = {
+  'publish-subscribe': { interaction: 'async', style: 'event' },
+  'database-access': { interaction: 'sync', style: 'request-response' },
+}
+
+const describeMapping = (m: { interaction: Interaction; style?: Style }) =>
+  m.style ? `interaction "${m.interaction}" and style "${m.style}"` : `interaction "${m.interaction}"`
 
 const str = z.string().nullish()
 const strArr = z.array(z.string()).nullish()
@@ -36,8 +48,8 @@ const described = {
 
 const schemas = {
   container: z.object(described),
-  component: z.object({ ...described, type: str, container: str, technology: strArr, owner: str, repoUrl: z.union([z.string(), strArr]) }),
-  connection: z.object({ ...described, from: str, to: str, type: str, protocol: str }),
+  component: z.object({ ...described, type: str, container: str, technology: strArr, owner: str, repoUrl: z.union([z.string(), strArr]), aliases: strArr, confidence: str }),
+  connection: z.object({ ...described, from: str, to: str, interaction: str, style: str, type: str, protocol: str, confidence: str }),
   source: z.object({
     id: z.string().min(1),
     type: str,
@@ -201,6 +213,7 @@ function store(arch: Architecture, kind: EntityKind, e: { id: string }) {
       arch.components[e.id] = {
         ...withLists(e),
         technology: (e as Component).technology ?? [],
+        aliases: (e as Component).aliases ?? [],
         repoUrl: [(e as { repoUrl?: string | string[] | null }).repoUrl ?? []].flat(),
       } as unknown as Component
       break
@@ -217,6 +230,16 @@ function store(arch: Architecture, kind: EntityKind, e: { id: string }) {
 }
 
 type Add = (severity: Severity, message: string, extra?: Partial<Diagnostic>) => void
+
+// Drops an unknown confidence value with a warning, so the entity still loads.
+function checkConfidence(e: { id: string; confidence?: string }, add: Add): Confidence | undefined {
+  if (e.confidence === undefined) return undefined
+  if (CONFIDENCES.includes(e.confidence as Confidence)) return e.confidence as Confidence
+  add('warning', `"${e.id}" has unknown confidence "${e.confidence}" (expected one of: ${CONFIDENCES.join(', ')}).`, {
+    entityId: e.id,
+  })
+  return undefined
+}
 
 function resolveReferences(arch: Architecture, add: Add) {
   // Resolve a reference, dropping it (with a diagnostic) when missing or of the wrong kind.
@@ -252,11 +275,13 @@ function resolveReferences(arch: Architecture, add: Add) {
     c.sources = resolveList(c.id, 'source', c.sources, 'source')
     c.artifacts = resolveList(c.id, 'artifact', c.artifacts, 'artifact')
     c.container = resolve(c.id, 'container', c.container, ['container'])
+    c.confidence = checkConfidence(c, add)
     if (!c.name) add('info', `Component "${c.id}" has no name.`, { entityId: c.id })
   }
   for (const c of Object.values(arch.connections)) {
     c.sources = resolveList(c.id, 'source', c.sources, 'source')
     c.artifacts = resolveList(c.id, 'artifact', c.artifacts, 'artifact')
+    c.confidence = checkConfidence(c, add)
     const hadFrom = c.from
     const hadTo = c.to
     c.from = resolve(c.id, 'from', c.from, ['component', 'container'])
@@ -266,11 +291,31 @@ function resolveReferences(arch: Architecture, add: Add) {
     if (c.from && c.from === c.to) {
       add('warning', `Connection "${c.id}" connects "${c.from}" to itself and is not drawn.`, { entityId: c.id })
     }
-    if (c.type !== undefined && !CONNECTION_TYPES.includes(c.type)) {
-      const replacement = REMOVED_CONNECTION_TYPES[c.type]
-      const hint = replacement ? `use "${replacement}" instead` : `expected one of: ${CONNECTION_TYPES.join(', ')}`
-      add('warning', `Connection "${c.id}" has unknown type "${c.type}" (${hint}).`, { entityId: c.id })
-      if (replacement) c.type = replacement
+    if (c.interaction !== undefined && !INTERACTIONS.includes(c.interaction)) {
+      add('warning', `Connection "${c.id}" has unknown interaction "${c.interaction}" (expected one of: ${INTERACTIONS.join(', ')}).`, { entityId: c.id })
+      c.interaction = undefined
+    }
+    if (c.style !== undefined && !STYLES.includes(c.style)) {
+      add('warning', `Connection "${c.id}" has unknown style "${c.style}" (expected one of: ${STYLES.join(', ')}).`, { entityId: c.id })
+      c.style = undefined
+    }
+    // `type` was split into interaction and style; its value fills in whichever of the two is not set.
+    const legacy = (c as { type?: string }).type
+    delete (c as { type?: string }).type
+    if (legacy !== undefined) {
+      const retired = RETIRED_CONNECTION_TYPES[legacy]
+      const mapping = retired ?? LEGACY_CONNECTION_TYPES[legacy]
+      if (!mapping) {
+        add('warning', `Connection "${c.id}" has unknown type "${legacy}" (use interaction and style instead); it is ignored.`, {
+          entityId: c.id,
+        })
+      } else {
+        add(retired ? 'warning' : 'info', `Connection "${c.id}" uses ${retired ? 'retired' : 'deprecated'} type "${legacy}"; use ${describeMapping(mapping)}.`, {
+          entityId: c.id,
+        })
+        c.interaction = c.interaction ?? mapping.interaction
+        c.style = c.style ?? mapping.style
+      }
     }
   }
   for (const a of Object.values(arch.artifacts)) {
