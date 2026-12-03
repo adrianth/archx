@@ -284,8 +284,8 @@ export default function App() {
                     e.target.value = ''
                   }}
                 />
-                <button onClick={() => fileInput.current?.click()}>Open YAML</button>
-                <button onClick={() => void loadFromClipboard()}>Paste YAML</button>
+                <button title="Choose a YAML architecture file from your computer" onClick={() => fileInput.current?.click()}>Open YAML</button>
+                <button title="Load an architecture YAML from your clipboard" onClick={() => void loadFromClipboard()}>Paste YAML</button>
                 <button
                   className="icon-btn"
                   title="Copy the AI prompt template used to generate an architecture YAML file"
@@ -339,14 +339,18 @@ export default function App() {
               <p>Drop a YAML architecture file here, open one, or paste it from your clipboard.</p>
               <p>Don't have one yet? Copy the AI prompt template below and use it with your favorite AI assistant.</p>
               <div className="empty-actions">
-                <button className="primary" onClick={() => fileInput.current?.click()}>
+                <button className="primary" title="Choose a YAML architecture file from your computer" onClick={() => fileInput.current?.click()}>
                   Open YAML
                 </button>
-                <button onClick={() => void loadFromClipboard()}>Paste YAML</button>
-                <button className="icon-btn" onClick={() => void copyPromptTemplate()}>
+                <button title="Load an architecture YAML from your clipboard" onClick={() => void loadFromClipboard()}>Paste YAML</button>
+                <button
+                  className="icon-btn"
+                  title="Copy the AI prompt template used to generate an architecture YAML file"
+                  onClick={() => void copyPromptTemplate()}
+                >
                   <UiIcon name={promptCopied ? 'check' : 'copy'} /> {promptCopied ? 'Copied!' : 'Copy AI prompt'}
                 </button>
-                <button onClick={() => loadText('sample.yaml', sampleYaml)}>Load sample</button>
+                <button title="Load a built-in sample architecture to explore" onClick={() => loadText('sample.yaml', sampleYaml)}>Load sample YAML</button>
               </div>
               {result && result.diagnostics.length > 0 && (
                 <ul className="empty-errors">

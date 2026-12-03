@@ -674,7 +674,6 @@ li.sev-info .sev-dot {
 /* Empty state & drop */
 .empty {
   margin: auto;
-  max-width: 560px;
   text-align: center;
   padding: 24px;
 }

@@ -514,19 +514,6 @@ connections:
       note: summarizes many service-to-platform calls
 
 flows:
-  - id: browse-titles
-    confidence: documented
-    name: Browse titles
-    description: A member opens the app and sees recommended titles
-    steps:
-      - connection: app-to-zuul
-        name: App calls the gateway
-      - connection: zuul-to-recommendation
-        name: Gateway asks for recommendations
-      - connection: recommendation-to-catalog
-        name: Recommendations are matched to catalog titles
-      - connection: catalog-to-cache
-        name: Catalog metadata is read from cache
   - id: play-title
     confidence: documented
     name: Play a title
@@ -553,6 +540,19 @@ flows:
         name: Events are processed by Keystone
       - connection: keystone-to-lake
         name: Processed events are stored in the data lake
+  - id: browse-titles
+    confidence: documented
+    name: Browse titles
+    description: A member opens the app and sees recommended titles
+    steps:
+      - connection: app-to-zuul
+        name: App calls the gateway
+      - connection: zuul-to-recommendation
+        name: Gateway asks for recommendations
+      - connection: recommendation-to-catalog
+        name: Recommendations are matched to catalog titles
+      - connection: catalog-to-cache
+        name: Catalog metadata is read from cache
 
 sources:
   - id: netflix-tech-blog
