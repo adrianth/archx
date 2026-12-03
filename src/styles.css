@@ -124,13 +124,13 @@ button.primary {
   gap: 6px;
   color: var(--muted);
 }
-.theme-toggle {
+.toolbar-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 6px;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
 }
 select,
 .search input {
@@ -272,6 +272,24 @@ background-size: 14px 14px;
 .t-library {
   --tc: #06b6d4;
 }
+.t-class {
+  --tc: #0ea5e9;
+}
+.t-interface {
+  --tc: #6366f1;
+}
+.t-function {
+  --tc: #84cc16;
+}
+.t-module {
+  --tc: #a16207;
+}
+.t-file {
+  --tc: #64748b;
+}
+.t-serverless {
+  --tc: #eab308;
+}
 .t-external {
   --tc: #ef4444;
 }
@@ -360,7 +378,7 @@ background-size: 14px 14px;
   max-height: none;
 }
 /* Edges */
-/* React Flow adds the connected nodes' z-index to an edge (plus 1000 when selected), so labels need a higher z-index to stay above their line. */
+/* The selected node sits at 2500, above every other edge and label. Only edges attached to it (lifted to ~2505 by React Flow) get labels above it. */
 .react-flow__edge-path {
   stroke: var(--edge);
 }
@@ -379,6 +397,9 @@ background-size: 14px 14px;
 }
 .edge-labels.selected {
   z-index: 2000;
+}
+.edge-labels.attached {
+  z-index: 3000;
 }
 .edge-label {
   pointer-events: all;

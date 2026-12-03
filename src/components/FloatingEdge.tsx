@@ -20,6 +20,8 @@ export interface FloatingEdgeData extends Record<string, unknown> {
   connectionIds: string[]
   hasReverse?: boolean
   bundled?: boolean
+  /** True when an endpoint is the selected node, so the label must stay above it. */
+  attached?: boolean
 }
 
 interface Rect {
@@ -141,7 +143,7 @@ export function FloatingEdge({ id, source, target, data, selected, markerEnd }: 
       {(data.label || data.step || items) && (
         <EdgeLabelRenderer>
           <div
-            className={`edge-labels nodrag nopan${selected ? ' selected' : ''}`}
+            className={`edge-labels nodrag nopan${selected ? ' selected' : ''}${data.attached ? ' attached' : ''}`}
             style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)` }}
           >
             {(items ?? [{ n: data.step, name: data.label }]).map((i) => (

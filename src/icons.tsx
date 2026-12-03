@@ -72,6 +72,43 @@ const ICON_PATHS: Record<string, ReactNode> = {
       <path d="m7.5 4.27 9 5.15" />
     </>
   ),
+  class: (
+    <>
+      <path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1" />
+      <path d="M16 21h1a2 2 0 0 0 2-2v-5a2 2 0 0 1 2-2 2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1" />
+    </>
+  ),
+  interface: (
+    <>
+      <path d="M12 22v-5" />
+      <path d="M9 8V2" />
+      <path d="M15 8V2" />
+      <path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" />
+    </>
+  ),
+  function: (
+    <>
+      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <path d="M9 17c2 0 2.8-1 2.8-2.8V10c0-2 1-3.3 3.2-3" />
+      <path d="M9 11.2h5.7" />
+    </>
+  ),
+  module: (
+    <>
+      <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+    </>
+  ),
+  file: (
+    <>
+      <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+      <path d="M14 2v5h5" />
+    </>
+  ),
+  serverless: (
+    <>
+      <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" />
+    </>
+  ),
   external: (
     <>
       <path d="M15 3h6v6" />
@@ -155,6 +192,14 @@ const UI_ICON_PATHS = {
       <path d="m19.07 4.93-1.41 1.41" />
     </>
   ),
+  grid: (
+    <>
+      <path d="M3 8h18" />
+      <path d="M3 16h18" />
+      <path d="M8 3v18" />
+      <path d="M16 3v18" />
+    </>
+  ),
   moon: <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" />,
   copy: (
     <>
@@ -163,6 +208,21 @@ const UI_ICON_PATHS = {
     </>
   ),
   check: <path d="M20 6 9 17l-5-5" />,
+  'copy-plus': (
+    <>
+      <line x1="15" x2="15" y1="12" y2="18" />
+      <line x1="12" x2="18" y1="15" y2="15" />
+      <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+    </>
+  ),
+  'copy-minus': (
+    <>
+      <line x1="12" x2="18" y1="15" y2="15" />
+      <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+    </>
+  ),
 }
 
 export function UiIcon({ name, size = 16 }: { name: keyof typeof UI_ICON_PATHS; size?: number }) {

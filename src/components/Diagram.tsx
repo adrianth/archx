@@ -20,6 +20,25 @@ import { ComponentNode, ContainerNode, type ComponentData, type ContainerData } 
 import { FloatingEdge, type FloatingEdgeData } from './FloatingEdge'
 import { UiIcon } from '../icons'
 
+const SHOW_GRID_KEY = 'archx.showGrid'
+
+function loadShowGrid() {
+  try {
+    return localStorage.getItem(SHOW_GRID_KEY) !== '0'
+  } catch {
+    // Storage may be unavailable; fall back to the default.
+    return true
+  }
+}
+
+function saveShowGrid(show: boolean) {
+  try {
+    localStorage.setItem(SHOW_GRID_KEY, show ? '1' : '0')
+  } catch {
+    // Storage may be unavailable; the choice just won't persist.
+  }
+}
+
 const nodeTypes = { component: ComponentNode, container: ContainerNode }
 const edgeTypes = { floating: FloatingEdge }
 
@@ -53,6 +72,12 @@ export function Diagram({ arch, collapsed, layout, selection, focus, flow, onSel
   const [nodes, setNodes, onNodesChange] = useNodesState<FlowNode>([])
   const [edges, setEdges, onEdgesChange] = useEdgesState<FlowEdge>([])
   const [animate, setAnimate] = useState(false)
+  const [showGrid, setShowGrid] = useState(loadShowGrid)
+  const toggleGrid = () => {
+    const next = !showGrid
+    saveShowGrid(next)
+    setShowGrid(next)
+  }
   const graph = useMemo(() => projectGraph(arch, collapsed), [arch, collapsed])
 
   const fitAllNext = useRef(true)
@@ -197,11 +222,14 @@ export function Diagram({ arch, collapsed, layout, selection, focus, flow, onSel
     return new Set(selection.type === 'entity' ? [selection.id] : [selection.edgeId])
   }, [selection])
 
-  // Edge labels live in a separate layer with z-index up to 2000 (see .edge-labels.selected), so the selected node must sit above that.
+  // Panel selection plus React Flow's own selection (set on drag start), so dragging behaves like selecting.
+  const selectedNodeIds = useMemo(() => new Set([...selectedIds, ...nodes.filter((n) => n.selected).map((n) => n.id)]), [nodes, selectedIds])
+
   const renderNodes = useMemo(
     () =>
       nodes.map((n) => {
-        const selected = selectedIds.has(n.id)
+        // React Flow owns multi-selection (n.selected); the panel selection is merged in on top.
+        const selected = selectedIds.has(n.id) || !!n.selected
         const zIndex = selected ? SELECTED_NODE_Z : n.zIndex
         return !!n.selected === selected && n.zIndex === zIndex ? n : { ...n, selected, zIndex }
       }),
@@ -218,14 +246,16 @@ export function Diagram({ arch, collapsed, layout, selection, focus, flow, onSel
         const size = selected ? SELECTED_ARROW_SIZE : ARROW_SIZE
         const color = selected ? 'var(--accent)' : 'var(--edge)'
         const m = typeof e.markerEnd === 'object' ? e.markerEnd : undefined
-        if (!!e.selected === selected && m?.color === color && m.width === size && m.height === size) return e
+        const attached = selectedNodeIds.has(e.source) || selectedNodeIds.has(e.target)
+        if (!!e.selected === selected && !!e.data?.attached === attached && m?.color === color && m.width === size && m.height === size) return e
         return {
           ...e,
           selected,
+          data: { ...e.data!, attached },
           markerEnd: { type: MarkerType.ArrowClosed, width: size, height: size, color },
         }
       }),
-    [edges, selection],
+    [edges, selection, selectedNodeIds],
   )
 
   const [isFullscreen, setIsFullscreen] = useState(!!document.fullscreenElement)
@@ -291,16 +321,27 @@ export function Diagram({ arch, collapsed, layout, selection, focus, flow, onSel
         }}
         onPaneClick={() => onSelect(null)}
         nodesConnectable={false}
-        snapToGrid
-        snapGrid={[24, 24]}
+        // Selected nodes already get SELECTED_NODE_Z; React Flow's extra +1000 would lift unrelated edges' stacking relative to it.
+        elevateNodesOnSelect={false}
+        multiSelectionKeyCode={['Meta', 'Control', 'Shift']}
+        selectionKeyCode="Shift"
+        snapToGrid={showGrid}        snapGrid={[15, 15]}
         minZoom={0.1}
         maxZoom={2}
         proOptions={{ hideAttribution: true }}
       >
-        <Background gap={24} />
+        {showGrid && <Background gap={15} />}
         <Controls showInteractive={false} showFitView={false} showZoom={false}>
           <ControlButton onClick={() => void fitView({ duration: 300, padding: FIT_PADDING })} title="Fit view" aria-label="Fit view">
             <UiIcon name="scan" size={23} />
+          </ControlButton>
+          <ControlButton
+            onClick={toggleGrid}
+            title={showGrid ? 'Hide grid' : 'Show grid'}
+            aria-label={showGrid ? 'Hide grid' : 'Show grid'}
+            aria-pressed={showGrid}
+          >
+            <UiIcon name="grid" size={23} />
           </ControlButton>
           <ControlButton
             onClick={toggleFullscreen}

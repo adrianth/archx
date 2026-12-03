@@ -17,7 +17,7 @@ components:
   - id: ...
     name: ...
     aliases: [<other names>] # optional; alternative names people search for (e.g. legacy or colloquial names)
-    type: service | api | database | storage | ui | queue | topic | stream | library | user | external | other
+    type: service | api | database | storage | ui | queue | topic | stream | library | user | external | serverless | class | interface | function | module | file | other
     description: what it does and its responsibilities
     container: <container id> # optional; at most one; omit if ungrouped
     technology: [Java, Kafka]
@@ -53,7 +53,7 @@ sources: # where the information came from
 artifacts: # technical document artifacts attached to entities
   - id: ...
     type: openapi | asyncapi | mermaid | json-schema | protobuf | markdown # other values allowed
-    format: yaml | json | mermaid | markdown | plaintext
+    format: yaml | json | xml |mermaid | markdown | plaintext
     title: ...
     uri: https://... # and/or
     content: |       # embedded text, only if short (<100 lines)
@@ -67,20 +67,22 @@ artifacts: # technical document artifacts attached to entities
 3. Components belong to at most one container. Do not list components inside containers; set `container` on the component.
 4. Connections are directed: `from` is the caller/producer, `to` is the callee/consumer. Create a container-level connection only if the documentation describes one at that level; do not duplicate it for every member.
 5. Only include what is evidenced in the documents or code (service calls, HTTP clients, topics, queues, DB access, API specs). Do not invent components, connections, URLs, or technologies. If unsure, omit the field and list it under "Assumptions & gaps".
-5a. Set `confidence` on components, connections and flows: `verified` = seen directly in code or config; `documented` = stated in a document but not checked in code; `inferred` = deduced from indirect evidence; `unknown` = you cannot tell. Use `inferred` or `unknown` rather than leaving a claim unmarked.
-6. Don't abuse the `external` component type; only use it for real third-party systems that are to be treated like black boxes.
+6. Set `confidence` on components, connections and flows: `verified` = seen directly in code or config; `documented` = stated in a document but not checked in code; `inferred` = deduced from indirect evidence; `unknown` = you cannot tell. Use `inferred` or `unknown` rather than leaving a claim unmarked.
 7. Use 5-15 containers/top-level groupings at most; group by business capability or domain, not by technology layer, unless the documents do otherwise.
-6a. Messaging types: `queue` = point-to-point, consumed messages are removed (SQS, RabbitMQ); `topic` = publish/subscribe fan-out (SNS, Kafka topics); `stream` = ordered, replayable shard/partition log (Kinesis). Put the product in `technology`.
-1. Third-party systems get `type: external`.
-2. Add a `sources` entry for each page or repository used, with its real URL, and reference it from the entities it informs.
-3. Embed an artifact's `content` only for short items such as Mermaid diagrams. Otherwise give its `uri`. An artifact needs at least one of `uri` or `content`.
-4.  Quote strings that contain `:` or `#`. Use `|` block scalars for multi-line text. Indent with 2 spaces. One YAML document only, no `---`.
+8. Messaging types: `queue` = point-to-point, consumed messages are removed (SQS, RabbitMQ); `topic` = publish/subscribe fan-out (SNS, Kafka topics); `stream` = ordered, replayable shard/partition log (Kinesis). Put the product in `technology`.
+9. Code-level types, for soft/code architectures: `class`, `interface`, `function`, `module` (a namespace or package-like grouping of code) and `file`. Use them only when the documents or code describe code structure; prefer `service` or `library` for deployable or shared units.
+10. `serverless` = a deployed function-as-a-service unit (AWS Lambda, Azure Functions, Google Cloud Functions).
+11. Third-party systems get `type: external`. Don't abuse the `external` component type; only use it for systems that are to be treated like black boxes.
+12. Add a `sources` entry for each page or repository used, with its real URL, and reference it from the entities it informs.
+13. Add `artifacts` entries for each relevant file, diagram, snippet, or other piece of evidence, and reference them from the entities they inform.
+14. Embed an artifact's `content` only for short items such as Mermaid diagrams. Otherwise give its `uri`. An artifact needs at least one of `uri` or `content`.
+15. Quote strings that contain `:` or `#`. Use `|` block scalars for multi-line text. Indent with 2 spaces. One YAML document only, no `---`.
 
 ## Process
 
-1. List the components, then the containers, then the connections you can support with evidence.
+1. Discover the components, containers, connections and flows you can support with evidence.
 2. Write the YAML.
-3. Self-check: every ID is unique and kebab-case, every reference resolves, no connection lacks `from` or `to`, no component is in two containers.
+3. Self-check: every ID is unique and kebab-case, every reference resolves, no connection lacks `from` or `to`.
 
 Input to analyze:
-* <paste page links, repository paths, or text here>
+[paste page links, repository paths, and any other relevant sources here; describe the aspects to capture and focus on in the generated diagram]

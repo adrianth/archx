@@ -236,24 +236,30 @@ export default function App() {
                       </option>
                     ))}
                   </select>
-                  {activeFlow?.confidence && (
-                    <span className="flow-confidence" title="Confidence in this flow">
-                      {activeFlow.confidence}
-                    </span>
-                  )}
                 </label>
               )}
-              <button disabled={containers.length === 0} onClick={() => setCollapsed(new Set())}>
-                Expand all
+              <button
+                className="toolbar-button"
+                title="Expand all"
+                aria-label="Expand all"
+                disabled={containers.length === 0}
+                onClick={() => setCollapsed(new Set())}
+              >
+                <UiIcon name="copy-plus" />
               </button>
-              <button disabled={containers.length === 0} onClick={() => setCollapsed(new Set(containers))}>
-                Collapse all
+              <button
+                className="toolbar-button"
+                title="Collapse all"
+                aria-label="Collapse all"
+                disabled={containers.length === 0}
+                onClick={() => setCollapsed(new Set(containers))}
+              >
+                <UiIcon name="copy-minus" />
               </button>
             </>
           )}
-          <span className="spacer" />
           <button
-            className="theme-toggle"
+            className="toolbar-button"
             title={`Theme: ${themeMode} (click to change)`}
             aria-label="Toggle color theme"
             onClick={() => setThemeMode(NEXT_THEME[themeMode])}
@@ -284,7 +290,6 @@ export default function App() {
               </button>
               {loaded && (
                 <button
-                  className="primary"
                   disabled={!arch || !canExport}
                   title={canExport ? 'Download a standalone HTML file' : 'Available in the production build (npm run build)'}
                   onClick={exportHtml}
