@@ -100,12 +100,14 @@ export default function App() {
           if (!next.delete(id)) next.add(id)
           return next
         }),
-      selectEdge: (edgeId, connectionIds, source, target) =>
+      selectEdge: (edgeId, connectionIds, source, target) => {
         select(
           connectionIds.length === 1
             ? { type: 'entity', id: connectionIds[0] }
             : { type: 'bundle', edgeId, connectionIds, source, target },
-        ),
+        )
+        setFocus((f) => ({ ids: [source, target], nonce: (f?.nonce ?? 0) + 1 }))
+      },
     }),
     [select],
   )

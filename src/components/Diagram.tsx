@@ -279,6 +279,7 @@ export function Diagram({ arch, collapsed, layout, selection, focus, flow, onSel
         onEdgeClick={(_, e) => {
           const ids = (e.data as FloatingEdgeData).connectionIds
           onSelect(ids.length === 1 ? { type: 'entity', id: ids[0] } : { type: 'bundle', edgeId: e.id, connectionIds: ids, source: e.source, target: e.target })
+          applyFocus({ ids: [e.source, e.target], nonce: 0 })
         }}
         onPaneClick={() => onSelect(null)}
         nodesConnectable={false}
