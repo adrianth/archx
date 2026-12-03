@@ -8,7 +8,7 @@ document:
   id: kebab-case-id
   name: Human readable name
   description: optional
-  lastReviewed: 2026-12-01
+  lastReviewed: ... # YYYY-MM-DD
 containers: # logical groupings of components (NOT deployment units); no nesting
   - id: ...
     name: ...
