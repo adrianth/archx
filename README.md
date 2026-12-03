@@ -12,7 +12,7 @@ npm run preview    # serve the production build
 npm test           # parser, validator and graph-projection tests
 ```
 
-Open a YAML file (or drop it on the page, or click **Load sample**). Click a component, container or connection for details; use the chevron on a container to collapse it; switch layouts from the toolbar.
+Open a YAML file (or drop it on the page, or click **Load sample YAML**). Click a component, container or connection for details; use the chevron on a container to collapse it; switch layouts from the toolbar.
 
 **Export HTML** (production build only) downloads a single `.html` file with the architecture and current view baked in. It makes no network requests and opens offline in any browser.
 
