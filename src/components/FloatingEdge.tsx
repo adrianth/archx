@@ -14,6 +14,8 @@ import type { Interaction } from '../model'
 export interface FloatingEdgeData extends Record<string, unknown> {
   label?: string
   step?: string
+  /** Set when several flow steps share this edge; each is shown on its own line. */
+  stepItems?: { n: number; name: string }[]
   interaction?: Interaction
   connectionIds: string[]
   hasReverse?: boolean
@@ -45,15 +47,11 @@ function borderPoint(r: Rect, tx: number, ty: number): [number, number] {
 export const edgeDash = (interaction?: Interaction): string | undefined =>
   interaction === 'async' ? '7 5' : undefined
 
-export function FloatingEdge({ id, source, target, data, selected, markerEnd }: EdgeProps<Edge<FloatingEdgeData>>) {
-  const s = useInternalNode(source)
-  const t = useInternalNode(target)
-  const { selectEdge } = useActions()
-  const textRef = useRef<HTMLSpanElement>(null)
-
-  // A wrapped label keeps the full available width; shrink the text to its widest line.
+/** A wrapped label keeps the full available width; shrink the text to its widest line. */
+function FitText({ text }: { text?: string }) {
+  const ref = useRef<HTMLSpanElement>(null)
   useLayoutEffect(() => {
-    const el = textRef.current
+    const el = ref.current
     if (!el) return
     el.style.width = ''
     const box = el.getBoundingClientRect()
@@ -63,7 +61,14 @@ export function FloatingEdge({ id, source, target, data, selected, markerEnd }: 
     const widest = Math.max(...Array.from(range.getClientRects(), (r) => r.width))
     const scale = box.width / el.offsetWidth
     if (Number.isFinite(widest) && widest > 0) el.style.width = `${Math.ceil(widest / scale) + 1}px`
-  }, [data?.label, data?.step])
+  }, [text])
+  return <span ref={ref}>{text}</span>
+}
+
+export function FloatingEdge({ id, source, target, data, selected, markerEnd }: EdgeProps<Edge<FloatingEdgeData>>) {
+  const s = useInternalNode(source)
+  const t = useInternalNode(target)
+  const { selectEdge } = useActions()
 
   if (!s || !t || !data) return null
 
@@ -97,14 +102,18 @@ export function FloatingEdge({ id, source, target, data, selected, markerEnd }: 
   const [path, mx, my] = getStraightPath({ sourceX: sx, sourceY: sy, targetX: tx, targetY: ty })
   let lx = mx
   let ly = my
-  if (data.hasReverse && (data.label || data.step)) {
+  const items = data.stepItems
+  if (data.hasReverse && (data.label || data.step || items)) {
     // Keep the label on its line, but slide it along the line (towards its own source) until it clears the
     // opposite edge's label. The two parallel lines are 28px apart.
     const len = Math.hypot(tx - sx, ty - sy) || 1
     const dx = (tx - sx) / len
     const dy = (ty - sy) / len
-    const w = ((data.label?.length ?? 0) + (data.step ? data.step.length + 3 : 0)) * 7 + 20
-    const h = 26
+    const chars = items
+      ? Math.max(...items.map((i) => i.name.length + String(i.n).length + 3))
+      : (data.label?.length ?? 0) + (data.step ? data.step.length + 3 : 0)
+    const w = chars * 7 + 20
+    const h = 26 * (items?.length ?? 1)
     let gap = 0
     while (
       gap < len * 0.6 &&
@@ -129,15 +138,22 @@ export function FloatingEdge({ id, source, target, data, selected, markerEnd }: 
           strokeWidth: data.bundled ? 2.5 : 1.6,
         }}
       />
-      {(data.label || data.step) && (
+      {(data.label || data.step || items) && (
         <EdgeLabelRenderer>
           <div
-            className={`edge-label nodrag nopan${selected ? ' selected' : ''}`}
+            className={`edge-labels nodrag nopan${selected ? ' selected' : ''}`}
             style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)` }}
-            onClick={() => selectEdge(id, data.connectionIds, source, target)}
           >
-            {data.step && <span className="edge-step">{data.step}</span>}
-            <span ref={textRef}>{data.label}</span>
+            {(items ?? [{ n: data.step, name: data.label }]).map((i) => (
+              <div
+                key={i.n ?? 'label'}
+                className={`edge-label${selected ? ' selected' : ''}`}
+                onClick={() => selectEdge(id, data.connectionIds, source, target)}
+              >
+                {i.n && <span className="edge-step">{i.n}</span>}
+                <FitText text={i.name} />
+              </div>
+            ))}
           </div>
         </EdgeLabelRenderer>
       )}

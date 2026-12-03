@@ -141,12 +141,8 @@ export function Diagram({ arch, collapsed, layout, selection, focus, flow, onSel
           const steps = flow
             ? flow.steps.flatMap((st, i) => (e.connectionIds.includes(st.connection) ? [{ n: i + 1, st }] : []))
             : []
-          const flowLabel =
-            steps.length === 1
-              ? steps[0].st.name || arch.connections[steps[0].st.connection]?.name
-              : steps.length > 1
-                ? `${steps.length} steps`
-                : undefined
+          const stepName = (x: (typeof steps)[number]) => x.st.name || arch.connections[x.st.connection]?.name || ''
+          const flowLabel = steps.length === 1 ? stepName(steps[0]) : undefined
           return {
           id: e.id,
           source: e.source,
@@ -156,7 +152,8 @@ export function Diagram({ arch, collapsed, layout, selection, focus, flow, onSel
           markerEnd: { type: MarkerType.ArrowClosed, width: ARROW_SIZE, height: ARROW_SIZE, color: 'var(--edge)' },
           data: {
             label: flow ? flowLabel : e.label,
-            step: steps.length > 0 ? steps.map((x) => x.n).join(', ') : undefined,
+            step: steps.length === 1 ? String(steps[0].n) : undefined,
+            stepItems: steps.length > 1 ? steps.map((x) => ({ n: x.n, name: stepName(x) })) : undefined,
             interaction: e.interaction,
             connectionIds: e.connectionIds,
             hasReverse: e.hasReverse,
@@ -200,7 +197,7 @@ export function Diagram({ arch, collapsed, layout, selection, focus, flow, onSel
     return new Set(selection.type === 'entity' ? [selection.id] : [selection.edgeId])
   }, [selection])
 
-  // Edge labels live in a separate layer with z-index up to 2000 (see .edge-label.selected), so the selected node must sit above that.
+  // Edge labels live in a separate layer with z-index up to 2000 (see .edge-labels.selected), so the selected node must sit above that.
   const renderNodes = useMemo(
     () =>
       nodes.map((n) => {
