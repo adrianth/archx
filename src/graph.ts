@@ -1,4 +1,4 @@
-import type { Architecture, Interaction, Style } from './model'
+import type { Architecture, Flow, Interaction, Style } from './model'
 import { hasEndpoints } from './parse'
 
 export interface GNode {
@@ -95,4 +95,26 @@ export function collapsibleContainers(arch: Architecture): string[] {
   const ids = new Set<string>()
   for (const c of Object.values(arch.components)) if (c.container) ids.add(c.container)
   return [...ids]
+}
+
+/** Keeps only the connections of the flow, the components or containers they touch, and the containers holding those components. */
+export function filterByFlow(arch: Architecture, flow: Flow): Architecture {
+  const connections: Architecture['connections'] = Object.create(null)
+  const used = new Set<string>()
+  for (const step of flow.steps) {
+    const conn = arch.connections[step.connection]
+    if (!conn || !hasEndpoints(conn)) continue
+    connections[conn.id] = conn
+    used.add(conn.from)
+    used.add(conn.to)
+  }
+  const components: Architecture['components'] = Object.create(null)
+  const containers: Architecture['containers'] = Object.create(null)
+  for (const c of Object.values(arch.components)) {
+    if (used.has(c.id)) components[c.id] = c
+  }
+  for (const c of Object.values(arch.containers)) {
+    if (used.has(c.id) || Object.values(components).some((m) => m.container === c.id)) containers[c.id] = c
+  }
+  return { ...arch, connections, components, containers }
 }

@@ -43,6 +43,19 @@ export interface Connection extends Described {
   confidence?: Confidence
 }
 
+export interface FlowStep {
+  connection: string
+  name?: string
+}
+
+export interface Flow {
+  id: string
+  name?: string
+  description?: string
+  confidence?: Confidence
+  steps: FlowStep[]
+}
+
 export interface Source {
   id: string
   type?: string
@@ -75,6 +88,7 @@ export interface Architecture {
   containers: Record<string, Container>
   components: Record<string, Component>
   connections: Record<string, Connection>
+  flows: Record<string, Flow>
   sources: Record<string, Source>
   artifacts: Record<string, Artifact>
 }

@@ -9,6 +9,7 @@ import type {
   Container,
   Diagnostic,
   EntityKind,
+  Flow,
   Interaction,
   Severity,
   Source,
@@ -70,6 +71,14 @@ const schemas = {
   }),
 } as const
 
+const flowSchema = z.object({
+  id: z.string().min(1),
+  name: str,
+  description: str,
+  confidence: str,
+  steps: z.array(z.object({ connection: z.string().min(1), name: str })).nullish(),
+})
+
 const documentSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -104,6 +113,7 @@ function emptyArchitecture(): Architecture {
     containers: Object.create(null),
     components: Object.create(null),
     connections: Object.create(null),
+    flows: Object.create(null),
     sources: Object.create(null),
     artifacts: Object.create(null),
   }
@@ -196,6 +206,7 @@ export function parseArchitecture(text: string): ParseResult {
   }
 
   resolveReferences(arch, add)
+  parseFlows(data.flows, arch, add)
   return { architecture: arch, diagnostics }
 }
 
@@ -230,6 +241,37 @@ function store(arch: Architecture, kind: EntityKind, e: { id: string }) {
 }
 
 type Add = (severity: Severity, message: string, extra?: Partial<Diagnostic>) => void
+
+// Flows live in their own namespace; steps that name an unknown connection are dropped with a warning.
+function parseFlows(section: unknown, arch: Architecture, add: Add) {
+  if (section === undefined || section === null) return
+  if (!Array.isArray(section)) {
+    add('error', '"flows" must be a list.')
+    return
+  }
+  section.forEach((raw, index) => {
+    const parsed = flowSchema.safeParse(raw)
+    if (!parsed.success) {
+      add('error', `flows[${index}]: ${parsed.error.issues[0].path.join('.') || 'record'} ${parsed.error.issues[0].message}`)
+      return
+    }
+    const f = parsed.data
+    if (f.id in arch.flows) {
+      add('error', `Duplicate flow "${f.id}"; the first definition is used.`)
+      return
+    }
+    const steps = (f.steps ?? [])
+      .filter((s) => {
+        if (s.connection in arch.connections) return true
+        add('warning', `Flow "${f.id}": connection "${s.connection}" does not exist.`)
+        return false
+      })
+      .map((s) => clean(s))
+    const flow = clean({ ...f, steps }) as Flow
+    flow.confidence = checkConfidence(flow, add)
+    arch.flows[f.id] = flow
+  })
+}
 
 // Drops an unknown confidence value with a warning, so the entity still loads.
 function checkConfidence(e: { id: string; confidence?: string }, add: Add): Confidence | undefined {

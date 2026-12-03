@@ -41,6 +41,7 @@ connections: # directed; from/to may be components OR containers
 flows:
   - id: search-flow
     name: Browse and search
+    confidence: verified | documented | inferred | unknown # optional; how well the sources support this flow
     steps:
       - connection: api-gw-to-search
         name: Request is sent to search service
@@ -66,7 +67,7 @@ artifacts: # technical document artifacts attached to entities
 3. Components belong to at most one container. Do not list components inside containers; set `container` on the component.
 4. Connections are directed: `from` is the caller/producer, `to` is the callee/consumer. Create a container-level connection only if the documentation describes one at that level; do not duplicate it for every member.
 5. Only include what is evidenced in the documents or code (service calls, HTTP clients, topics, queues, DB access, API specs). Do not invent components, connections, URLs, or technologies. If unsure, omit the field and list it under "Assumptions & gaps".
-5a. Set `confidence` on components and connections: `verified` = seen directly in code or config; `documented` = stated in a document but not checked in code; `inferred` = deduced from indirect evidence; `unknown` = you cannot tell. Use `inferred` or `unknown` rather than leaving a claim unmarked.
+5a. Set `confidence` on components, connections and flows: `verified` = seen directly in code or config; `documented` = stated in a document but not checked in code; `inferred` = deduced from indirect evidence; `unknown` = you cannot tell. Use `inferred` or `unknown` rather than leaving a claim unmarked.
 6. Don't abuse the `external` component type; only use it for real third-party systems that are to be treated like black boxes.
 7. Use 5-15 containers/top-level groupings at most; group by business capability or domain, not by technology layer, unless the documents do otherwise.
 6a. Messaging types: `queue` = point-to-point, consumed messages are removed (SQS, RabbitMQ); `topic` = publish/subscribe fan-out (SNS, Kafka topics); `stream` = ordered, replayable shard/partition log (Kinesis). Put the product in `technology`.

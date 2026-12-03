@@ -12,7 +12,7 @@ import {
   type Node,
 } from '@xyflow/react'
 import type { Architecture } from '../model'
-import { displayName } from '../model'
+import { displayName, type Flow } from '../model'
 import { projectGraph } from '../graph'
 import { COLLAPSED_SIZE, computeLayout, type LayoutKind } from '../layout'
 import type { Selection } from '../context'
@@ -34,6 +34,7 @@ interface Props {
   layout: LayoutKind
   selection: Selection | null
   focus: FocusRequest | null
+  flow?: Flow
   onSelect: (s: Selection | null) => void
 }
 
@@ -45,7 +46,7 @@ const SELECTED_NODE_Z = 2500
 type FlowNode = Node<ComponentData | ContainerData>
 type FlowEdge = Edge<FloatingEdgeData>
 
-export function Diagram({ arch, collapsed, layout, selection, focus, onSelect }: Props) {
+export function Diagram({ arch, collapsed, layout, selection, focus, flow, onSelect }: Props) {
   const { fitView } = useReactFlow()
   const [nodes, setNodes, onNodesChange] = useNodesState<FlowNode>([])
   const [edges, setEdges, onEdgesChange] = useEdgesState<FlowEdge>([])
@@ -134,7 +135,17 @@ export function Diagram({ arch, collapsed, layout, selection, focus, onSelect }:
             },
           ]
         })
-        const fEdges: FlowEdge[] = graph.edges.map((e) => ({
+        const fEdges: FlowEdge[] = graph.edges.map((e) => {
+          const steps = flow
+            ? flow.steps.flatMap((st, i) => (e.connectionIds.includes(st.connection) ? [{ n: i + 1, st }] : []))
+            : []
+          const flowLabel =
+            steps.length === 1
+              ? steps[0].st.name || arch.connections[steps[0].st.connection]?.name
+              : steps.length > 1
+                ? `${steps.length} steps`
+                : undefined
+          return {
           id: e.id,
           source: e.source,
           target: e.target,
@@ -142,13 +153,15 @@ export function Diagram({ arch, collapsed, layout, selection, focus, onSelect }:
           zIndex: 5,
           markerEnd: { type: MarkerType.ArrowClosed, width: 18, height: 18, color: 'var(--edge)' },
           data: {
-            label: e.label,
+            label: flow ? flowLabel : e.label,
+            step: steps.length > 0 ? steps.map((x) => x.n).join(', ') : undefined,
             interaction: e.interaction,
             connectionIds: e.connectionIds,
             hasReverse: e.hasReverse,
             bundled: e.connectionIds.length > 1,
           },
-        }))
+          }
+        })
         setAnimate(true)
         setNodes(fNodes)
         setEdges(fEdges)
@@ -169,7 +182,7 @@ export function Diagram({ arch, collapsed, layout, selection, focus, onSelect }:
         console.error('Layout failed', err)
         layoutPending.current = false
       })
-  }, [graph, layout, arch, collapsed, fitView, applyFocus, setNodes, setEdges])
+  }, [graph, layout, arch, collapsed, flow, fitView, applyFocus, setNodes, setEdges])
 
   useEffect(() => {
     if (!focus) return

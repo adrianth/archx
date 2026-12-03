@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseArchitecture } from './parse'
-import { projectGraph } from './graph'
+import { filterByFlow, projectGraph } from './graph'
 
 const arch = parseArchitecture(`schemaVersion: "1.0"
 document: {id: d, name: D}
@@ -20,6 +20,12 @@ connections:
   - {id: c1-loose, from: c1, to: loose}
   - {id: loose-a, from: loose, to: a, protocol: REST}
   - {id: self, from: a, to: a}
+flows:
+  - id: f
+    steps:
+      - {connection: a-x}
+      - {connection: loose-a}
+      - {connection: ghost}
 `).architecture!
 
 const edgeBetween = (g: ReturnType<typeof projectGraph>, s: string, t: string) =>
@@ -50,5 +56,15 @@ describe('projectGraph', () => {
     expect(edgeBetween(g, 'loose', 'c1')).toMatchObject({ connectionIds: ['loose-a'], label: 'REST' })
     expect(edgeBetween(g, 'x', 'c1')?.hasReverse).toBe(true)
     expect(edgeBetween(g, 'c1', 'x')?.hasReverse).toBe(true)
+  })
+})
+
+describe('filterByFlow', () => {
+  it('keeps only participating components, their containers and the flow connections', () => {
+    const f = filterByFlow(arch, arch.flows.f)
+    expect(Object.keys(f.components).sort()).toEqual(['a', 'loose', 'x'])
+    expect(Object.keys(f.containers).sort()).toEqual(['c1', 'c2'])
+    expect(Object.keys(f.connections).sort()).toEqual(['a-x', 'loose-a'])
+    expect(arch.flows.f.steps).toHaveLength(2)
   })
 })

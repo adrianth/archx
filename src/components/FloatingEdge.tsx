@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react'
 import {
   BaseEdge,
   EdgeLabelRenderer,
@@ -12,6 +13,7 @@ import type { Interaction } from '../model'
 
 export interface FloatingEdgeData extends Record<string, unknown> {
   label?: string
+  step?: string
   interaction?: Interaction
   connectionIds: string[]
   hasReverse?: boolean
@@ -47,6 +49,22 @@ export function FloatingEdge({ id, source, target, data, selected, markerEnd }: 
   const s = useInternalNode(source)
   const t = useInternalNode(target)
   const { selectEdge } = useActions()
+  const textRef = useRef<HTMLSpanElement>(null)
+
+  // A wrapped label keeps the full available width; shrink the text to its widest line.
+  useLayoutEffect(() => {
+    const el = textRef.current
+    if (!el) return
+    el.style.width = ''
+    const box = el.getBoundingClientRect()
+    if (!el.offsetWidth || !box.width) return
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    const widest = Math.max(...Array.from(range.getClientRects(), (r) => r.width))
+    const scale = box.width / el.offsetWidth
+    if (Number.isFinite(widest) && widest > 0) el.style.width = `${Math.ceil(widest / scale) + 1}px`
+  }, [data?.label, data?.step])
+
   if (!s || !t || !data) return null
 
   const sr = rectOf(s)
@@ -79,13 +97,13 @@ export function FloatingEdge({ id, source, target, data, selected, markerEnd }: 
   const [path, mx, my] = getStraightPath({ sourceX: sx, sourceY: sy, targetX: tx, targetY: ty })
   let lx = mx
   let ly = my
-  if (data.hasReverse && data.label) {
+  if (data.hasReverse && (data.label || data.step)) {
     // Keep the label on its line, but slide it along the line (towards its own source) until it clears the
     // opposite edge's label. The two parallel lines are 28px apart.
     const len = Math.hypot(tx - sx, ty - sy) || 1
     const dx = (tx - sx) / len
     const dy = (ty - sy) / len
-    const w = data.label.length * 7 + 20
+    const w = ((data.label?.length ?? 0) + (data.step ? data.step.length + 3 : 0)) * 7 + 20
     const h = 26
     let gap = 0
     while (
@@ -111,14 +129,15 @@ export function FloatingEdge({ id, source, target, data, selected, markerEnd }: 
           strokeWidth: data.bundled ? 2.5 : 1.6,
         }}
       />
-      {data.label && (
+      {(data.label || data.step) && (
         <EdgeLabelRenderer>
           <div
             className={`edge-label nodrag nopan${selected ? ' selected' : ''}`}
             style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)` }}
             onClick={() => selectEdge(id, data.connectionIds, source, target)}
           >
-            {data.label}
+            {data.step && <span className="edge-step">{data.step}</span>}
+            <span ref={textRef}>{data.label}</span>
           </div>
         </EdgeLabelRenderer>
       )}

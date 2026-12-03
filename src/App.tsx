@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ReactFlowProvider } from '@xyflow/react'
 import { parseArchitecture } from './parse'
-import { collapsibleContainers } from './graph'
+import { collapsibleContainers, filterByFlow } from './graph'
 import { LAYOUTS, type LayoutKind } from './layout'
 import { ActionsContext, type Actions, type Selection } from './context'
 import { canExport, downloadExport, readEmbeddedPayload, type ExportPayload } from './exporter'
@@ -30,6 +30,7 @@ export default function App() {
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set(embedded?.view.collapsed ?? []))
   const [selection, setSelection] = useState<Selection | null>(null)
   const [history, setHistory] = useState<{ items: Selection[]; index: number }>({ items: [], index: -1 })
+  const [flowId, setFlowId] = useState('')
   const [focus, setFocus] = useState<FocusRequest | null>(null)
   const [dragging, setDragging] = useState(false)
   const [promptCopied, setPromptCopied] = useState(false)
@@ -39,11 +40,16 @@ export default function App() {
   const result = useMemo(() => (loaded ? parseArchitecture(loaded.yaml) : null), [loaded])
   const arch = result?.architecture ?? null
 
+  const flows = useMemo(() => Object.values(arch?.flows ?? {}), [arch])
+  const activeFlow = arch && flowId ? arch.flows[flowId] : undefined
+  const viewArch = useMemo(() => (arch && activeFlow ? filterByFlow(arch, activeFlow) : arch), [arch, activeFlow])
+
   const loadText = useCallback((fileName: string, yaml: string) => {
     setLoaded({ fileName, yaml })
     setSelection(null)
     setHistory({ items: [], index: -1 })
     setCollapsed(new Set())
+    setFlowId('')
     setFocus(null)
   }, [])
 
@@ -217,6 +223,24 @@ export default function App() {
                   ))}
                 </select>
               </label>
+              {flows.length > 0 && (
+                <label className="control">
+                  Flow
+                  <select value={activeFlow ? flowId : ''} onChange={(e) => setFlowId(e.target.value)}>
+                    <option value="">All components</option>
+                    {flows.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.name || f.id}
+                      </option>
+                    ))}
+                  </select>
+                  {activeFlow?.confidence && (
+                    <span className="flow-confidence" title="Confidence in this flow">
+                      {activeFlow.confidence}
+                    </span>
+                  )}
+                </label>
+              )}
               <button disabled={containers.length === 0} onClick={() => setCollapsed(new Set())}>
                 Expand all
               </button>
@@ -271,15 +295,16 @@ export default function App() {
         </header>
 
         <main className="main">
-          {arch ? (
+          {arch && viewArch ? (
             <>
               <ReactFlowProvider>
                 <Diagram
-                  arch={arch}
+                  arch={viewArch}
                   collapsed={collapsed}
                   layout={layout}
                   selection={selection}
                   focus={focus}
+                  flow={activeFlow}
                   onSelect={select}
                 />
               </ReactFlowProvider>

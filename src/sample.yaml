@@ -513,6 +513,47 @@ connections:
     metadata:
       note: summarizes many service-to-platform calls
 
+flows:
+  - id: browse-titles
+    confidence: documented
+    name: Browse titles
+    description: A member opens the app and sees recommended titles
+    steps:
+      - connection: app-to-zuul
+        name: App calls the gateway
+      - connection: zuul-to-recommendation
+        name: Gateway asks for recommendations
+      - connection: recommendation-to-catalog
+        name: Recommendations are matched to catalog titles
+      - connection: catalog-to-cache
+        name: Catalog metadata is read from cache
+  - id: play-title
+    confidence: documented
+    name: Play a title
+    description: A member starts playback and the video is streamed from the CDN
+    steps:
+      - connection: app-to-zuul
+        name: App calls the gateway
+      - connection: zuul-to-playback
+        name: Gateway routes to playback
+      - connection: playback-to-member
+        name: Playback checks the member's plan
+      - connection: playback-to-cdn
+        name: Playback selects a CDN server
+      - connection: app-to-cdn
+        name: App streams video from the CDN
+  - id: viewing-telemetry
+    confidence: verified
+    name: Viewing telemetry
+    description: Playback events are collected for analytics
+    steps:
+      - connection: app-to-events
+        name: App sends playback events
+      - connection: events-to-keystone
+        name: Events are processed by Keystone
+      - connection: keystone-to-lake
+        name: Processed events are stored in the data lake
+
 sources:
   - id: netflix-tech-blog
     type: url

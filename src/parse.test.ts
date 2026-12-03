@@ -103,6 +103,15 @@ describe('parseArchitecture', () => {
     expect(architecture!.components.b.aliases).toEqual([])
   })
 
+  it('keeps valid flow confidence and drops unknown values with a warning', () => {
+    const { architecture, diagnostics } = parseArchitecture(
+      doc('flows:\n  - id: f1\n    confidence: documented\n  - id: f2\n    confidence: guessed\n'),
+    )
+    expect(architecture!.flows.f1.confidence).toBe('documented')
+    expect(architecture!.flows.f2.confidence).toBeUndefined()
+    expect(diagnostics.filter((d) => d.severity === 'warning')).toHaveLength(1)
+  })
+
   it('keeps valid confidence on components and connections and drops unknown values with a warning', () => {
     const { architecture, diagnostics } = parseArchitecture(
       doc(
