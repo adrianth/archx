@@ -42,6 +42,8 @@ interface Props {
 const FIT_PADDING = '1%'
 
 const SELECTED_NODE_Z = 2500
+const ARROW_SIZE = 18
+const SELECTED_ARROW_SIZE = 12
 
 type FlowNode = Node<ComponentData | ContainerData>
 type FlowEdge = Edge<FloatingEdgeData>
@@ -151,7 +153,7 @@ export function Diagram({ arch, collapsed, layout, selection, focus, flow, onSel
           target: e.target,
           type: 'floating',
           zIndex: 5,
-          markerEnd: { type: MarkerType.ArrowClosed, width: 18, height: 18, color: 'var(--edge)' },
+          markerEnd: { type: MarkerType.ArrowClosed, width: ARROW_SIZE, height: ARROW_SIZE, color: 'var(--edge)' },
           data: {
             label: flow ? flowLabel : e.label,
             step: steps.length > 0 ? steps.map((x) => x.n).join(', ') : undefined,
@@ -215,7 +217,16 @@ export function Diagram({ arch, collapsed, layout, selection, focus, flow, onSel
           selection?.type === 'bundle'
             ? selection.edgeId === e.id
             : selection?.type === 'entity' && !!e.data?.connectionIds.includes(selection.id)
-        return !!e.selected === selected ? e : { ...e, selected }
+        // The arrow is a React Flow marker with its own color and size, so it must follow the selection alongside the line.
+        const size = selected ? SELECTED_ARROW_SIZE : ARROW_SIZE
+        const color = selected ? 'var(--accent)' : 'var(--edge)'
+        const m = typeof e.markerEnd === 'object' ? e.markerEnd : undefined
+        if (!!e.selected === selected && m?.color === color && m.width === size && m.height === size) return e
+        return {
+          ...e,
+          selected,
+          markerEnd: { type: MarkerType.ArrowClosed, width: size, height: size, color },
+        }
       }),
     [edges, selection],
   )
