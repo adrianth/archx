@@ -24,6 +24,11 @@ export const COLLAPSED_SIZE = { width: 228, height: 72 }
 export const EMPTY_CONTAINER_SIZE = { width: 220, height: 96 }
 export const CONTAINER_PADDING = { top: 48, left: 20, bottom: 20, right: 20 }
 
+// Long titles wrap onto a second line inside the header, so reserve room for it.
+export function containerTopPadding(label = ''): number {
+  return label.length > 20 ? CONTAINER_PADDING.top + 24 : CONTAINER_PADDING.top
+}
+
 const elk = new ELK()
 
 // Containers are always arranged with the layered algorithm so their contents stay compact;
@@ -69,7 +74,7 @@ function buildElkGraph(nodes: GNode[], edges: GEdge[], kind: LayoutKind): ElkNod
         id: n.id,
         layoutOptions: {
           ...(layered ? opts : INNER_OPTIONS),
-          'elk.padding': `[top=${CONTAINER_PADDING.top},left=${CONTAINER_PADDING.left},bottom=${CONTAINER_PADDING.bottom},right=${CONTAINER_PADDING.right}]`,
+          'elk.padding': `[top=${containerTopPadding(n.label)},left=${CONTAINER_PADDING.left},bottom=${CONTAINER_PADDING.bottom},right=${CONTAINER_PADDING.right}]`,
         },
         children: kids?.map(build) ?? [],
         edges: [],

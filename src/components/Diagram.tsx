@@ -14,7 +14,7 @@ import {
 import type { Architecture } from '../model'
 import { displayName, type Flow } from '../model'
 import { projectGraph } from '../graph'
-import { COLLAPSED_SIZE, computeLayout, type LayoutKind } from '../layout'
+import { COLLAPSED_SIZE, CONTAINER_PADDING, computeLayout, containerTopPadding, type LayoutKind } from '../layout'
 import type { Selection } from '../context'
 import { ComponentNode, ContainerNode, type ComponentData, type ContainerData } from './nodes'
 import { FloatingEdge, type FloatingEdgeData } from './FloatingEdge'
@@ -112,7 +112,7 @@ export function Diagram({ arch, collapsed, layout, selection, focus, flow, onSel
             width: box.width,
             height: box.height,
             parentId: n.parentId,
-            extent: n.parentId ? ('parent' as const) : undefined,
+            expandParent: !!n.parentId,
           }
           if (n.kind === 'container') {
             const c = arch.containers[n.id]
@@ -231,6 +231,40 @@ export function Diagram({ arch, collapsed, layout, selection, focus, flow, onSel
     else void document.documentElement.requestFullscreen()
   }
 
+  const fitContainer = useCallback(
+    (id: string) =>
+      setNodes((all) => {
+        const box = (n: FlowNode) => ({
+          x: n.position.x,
+          y: n.position.y,
+          w: n.measured?.width ?? n.width ?? 0,
+          h: n.measured?.height ?? n.height ?? 0,
+        })
+        const kids = all.filter((n) => n.parentId === id).map(box)
+        if (!kids.length) return all
+        const minX = Math.min(...kids.map((k) => k.x))
+        const minY = Math.min(...kids.map((k) => k.y))
+        const maxX = Math.max(...kids.map((k) => k.x + k.w))
+        const maxY = Math.max(...kids.map((k) => k.y + k.h))
+        const dx = CONTAINER_PADDING.left - minX
+        const top = containerTopPadding((all.find((n) => n.id === id)?.data as ContainerData).label)
+        const dy = top - minY
+        return all.map((n) => {
+          if (n.id === id) {
+            return {
+              ...n,
+              position: { x: n.position.x - dx, y: n.position.y - dy },
+              width: maxX - minX + CONTAINER_PADDING.left + CONTAINER_PADDING.right,
+              height: maxY - minY + top + CONTAINER_PADDING.bottom,
+              measured: undefined,
+            }
+          }
+          return n.parentId === id ? { ...n, position: { x: n.position.x + dx, y: n.position.y + dy } } : n
+        })
+      }),
+    [setNodes],
+  )
+
   return (
     <div className={`diagram${animate ? ' animate' : ''}`}>
       <ReactFlow
@@ -240,6 +274,7 @@ export function Diagram({ arch, collapsed, layout, selection, focus, flow, onSel
         edgeTypes={edgeTypes}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
+        onNodeDoubleClick={(_, n) => n.type === 'container' && fitContainer(n.id)}
         onNodeClick={(_, n) => onSelect({ type: 'entity', id: n.id })}
         onEdgeClick={(_, e) => {
           const ids = (e.data as FloatingEdgeData).connectionIds
@@ -247,6 +282,8 @@ export function Diagram({ arch, collapsed, layout, selection, focus, flow, onSel
         }}
         onPaneClick={() => onSelect(null)}
         nodesConnectable={false}
+        snapToGrid
+        snapGrid={[24, 24]}
         minZoom={0.1}
         maxZoom={2}
         proOptions={{ hideAttribution: true }}

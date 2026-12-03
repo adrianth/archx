@@ -1,4 +1,4 @@
-import type { Architecture, Flow, Interaction, Style } from './model'
+import { displayName, type Architecture, type Flow, type Interaction, type Style } from './model'
 import { hasEndpoints } from './parse'
 
 export interface GNode {
@@ -7,6 +7,7 @@ export interface GNode {
   parentId?: string
   collapsed?: boolean
   memberCount?: number
+  label?: string
 }
 
 export interface GEdge {
@@ -40,6 +41,7 @@ export function projectGraph(arch: Architecture, collapsed: ReadonlySet<string>)
     nodes.push({
       id: c.id,
       kind: 'container',
+      label: displayName(c),
       collapsed: isCollapsed(c.id),
       memberCount: memberCounts.get(c.id) ?? 0,
     })
