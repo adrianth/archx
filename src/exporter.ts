@@ -26,7 +26,7 @@ const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 
 export function buildExportHtml(template: string, payload: ExportPayload, title: string): string {
   const json = JSON.stringify(payload).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')
-  const dataTag = `<script id="${DATA_ELEMENT_ID}" type="application/json">${json}</script>`
+  const dataTag = `<script id="${DATA_ELEMENT_ID}" type="application/json">${json}<\/script>`
   const withTitle = template.replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(title)}</title>`)
   // The inlined bundle may itself contain "</body>", so insert before the last one.
   const at = withTitle.lastIndexOf('</body>')
