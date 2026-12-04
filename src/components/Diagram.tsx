@@ -8,6 +8,7 @@ import {
   useEdgesState,
   useNodesState,
   useReactFlow,
+  useReactFlowStoreApi,
   type Edge,
   type Node,
 } from '@xyflow/react'
@@ -45,6 +46,8 @@ const edgeTypes = { floating: FloatingEdge }
 export interface FocusRequest {
   ids: string[]
   nonce: number
+  // Skip the refocus when every node is already fully inside the viewport.
+  onlyIfHidden?: boolean
 }
 
 interface Props {
@@ -68,7 +71,8 @@ type FlowNode = Node<ComponentData | ContainerData>
 type FlowEdge = Edge<FloatingEdgeData>
 
 export function Diagram({ arch, collapsed, layout, selection, focus, flow, onSelect }: Props) {
-  const { fitView } = useReactFlow()
+  const { fitView, getViewport, getInternalNode } = useReactFlow()
+  const store = useReactFlowStoreApi()
   const [nodes, setNodes, onNodesChange] = useNodesState<FlowNode>([])
   const [edges, setEdges, onEdgesChange] = useEdgesState<FlowEdge>([])
   const [animate, setAnimate] = useState(false)
@@ -92,11 +96,28 @@ export function Diagram({ arch, collapsed, layout, selection, focus, flow, onSel
     fitAllNext.current = true
   }, [arch, layout])
 
+  const isFullyVisible = useCallback(
+    (id: string) => {
+      const node = getInternalNode(id)
+      if (!node) return false
+      const { x, y, zoom } = getViewport()
+      const { width, height } = store.viewportStore.getState()
+      const { x: nx, y: ny } = node.internals.positionAbsolute
+      const left = nx * zoom + x
+      const top = ny * zoom + y
+      const right = left + (node.measured.width ?? 0) * zoom
+      const bottom = top + (node.measured.height ?? 0) * zoom
+      return left >= 0 && top >= 0 && right <= width && bottom <= height
+    },
+    [getInternalNode, getViewport, store],
+  )
+
   const applyFocus = useCallback(
     (req: FocusRequest) => {
+      if (req.onlyIfHidden && req.ids.every(isFullyVisible)) return
       void fitView({ nodes: req.ids.map((id) => ({ id })), duration: 500, maxZoom: 1.1, padding: 0.8 })
     },
-    [fitView],
+    [fitView, isFullyVisible],
   )
 
   useEffect(() => {
@@ -317,7 +338,7 @@ export function Diagram({ arch, collapsed, layout, selection, focus, flow, onSel
         onEdgeClick={(_, e) => {
           const ids = (e.data as FloatingEdgeData).connectionIds
           onSelect(ids.length === 1 ? { type: 'entity', id: ids[0] } : { type: 'bundle', edgeId: e.id, connectionIds: ids, source: e.source, target: e.target })
-          applyFocus({ ids: [e.source, e.target], nonce: 0 })
+          applyFocus({ ids: [e.source, e.target], nonce: 0, onlyIfHidden: true })
         }}
         onPaneClick={() => onSelect(null)}
         nodesConnectable={false}

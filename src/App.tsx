@@ -108,7 +108,7 @@ export default function App() {
             ? { type: 'entity', id: connectionIds[0] }
             : { type: 'bundle', edgeId, connectionIds, source, target },
         )
-        setFocus((f) => ({ ids: [source, target], nonce: (f?.nonce ?? 0) + 1 }))
+        setFocus((f) => ({ ids: [source, target], nonce: (f?.nonce ?? 0) + 1, onlyIfHidden: true }))
       },
     }),
     [select],
