@@ -13,7 +13,7 @@ import { Search } from './components/Search'
 import { ThemeContext, useThemeMode, type ThemeMode } from './theme'
 import { UiIcon } from './icons'
 import sampleYaml from './sample.yaml?raw'
-import promptTemplate from '../docs/acrchx-diagram-prompt-template.md?raw'
+import promptTemplate from '../docs/prompts/archx-prompt-template.md?raw'
 
 const THEME_ICON = { light: 'sun', dark: 'moon' } as const
 const NEXT_THEME: Record<ThemeMode, ThemeMode> = { light: 'dark', dark: 'light' }
@@ -37,6 +37,7 @@ export default function App() {
   const [dragging, setDragging] = useState(false)
   const [promptCopied, setPromptCopied] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
+  const pasteSink = useRef<HTMLDivElement>(null)
   const [themeMode, setThemeMode] = useThemeMode()
 
   const result = useMemo(() => (loaded ? parseArchitecture(loaded.yaml) : null), [loaded])
@@ -191,18 +192,32 @@ export default function App() {
   }, [])
 
   // Lets the user paste YAML with Ctrl/Cmd+V as long as no form field is focused.
+  // Browsers only dispatch `paste` to editable targets in some cases (e.g. Safari/Firefox on a plain page),
+  // so Ctrl/Cmd+V moves focus to a hidden contenteditable sink that always receives the native paste event.
   useEffect(() => {
     if (embedded) return
+    const isEditable = (t: EventTarget | null) => {
+      const el = t as HTMLElement | null
+      return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'v') return
+      if (isEditable(e.target)) return
+      pasteSink.current?.focus()
+    }
     const onPaste = (e: ClipboardEvent) => {
-      const target = e.target as HTMLElement | null
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return
+      if (isEditable(e.target) && e.target !== pasteSink.current) return
       const text = e.clipboardData?.getData('text/plain')
       if (!text?.trim()) return
       e.preventDefault()
       loadText('clipboard.yaml', text)
     }
+    window.addEventListener('keydown', onKeyDown)
     window.addEventListener('paste', onPaste)
-    return () => window.removeEventListener('paste', onPaste)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('paste', onPaste)
+    }
   }, [embedded, loadText])
 
   const title = arch?.document?.name ?? loaded?.fileName ?? 'Architecture Explorer'
@@ -395,6 +410,7 @@ export default function App() {
         </main>
 
         {result && arch && <DiagnosticsPanel diagnostics={result.diagnostics} arch={arch} onNavigate={navigate} />}
+        {!embedded && <div ref={pasteSink} className="paste-sink" contentEditable suppressContentEditableWarning tabIndex={-1} aria-hidden="true" />}
         {dragging && <div className="drop-overlay">Drop YAML file to open</div>}
       </div>
     </ActionsContext.Provider>

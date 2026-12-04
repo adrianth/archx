@@ -106,6 +106,7 @@ button.primary {
 }
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   padding: 8px 14px;
@@ -733,6 +734,17 @@ li.sev-info .sev-dot {
   color: #d9534f;
   margin-top: 20px;
 }
+.paste-sink {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
 .drop-overlay {
   position: fixed;
   inset: 0;
