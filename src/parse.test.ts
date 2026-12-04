@@ -112,6 +112,18 @@ describe('parseArchitecture', () => {
     expect(diagnostics.filter((d) => d.severity === 'warning')).toHaveLength(1)
   })
 
+  it('keeps flow sources and artifacts and drops unknown references with a warning', () => {
+    const { architecture, diagnostics } = parseArchitecture(
+      doc(
+        'sources:\n  - id: s1\nartifacts:\n  - id: a1\n    uri: x\nflows:\n  - id: f\n    description: d\n    sources: [s1, nope]\n    artifacts: [a1]\n',
+      ),
+    )
+    expect(architecture!.flows.f.sources).toEqual(['s1'])
+    expect(architecture!.flows.f.artifacts).toEqual(['a1'])
+    expect(architecture!.flows.f.description).toBe('d')
+    expect(diagnostics.filter((d) => d.severity === 'warning')).toHaveLength(1)
+  })
+
   it('keeps valid confidence on components and connections and drops unknown values with a warning', () => {
     const { architecture, diagnostics } = parseArchitecture(
       doc(

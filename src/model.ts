@@ -46,6 +46,7 @@ export interface Connection extends Described {
 export interface FlowStep {
   connection: string
   name?: string
+  description?: string
 }
 
 export interface Flow {
@@ -53,6 +54,8 @@ export interface Flow {
   name?: string
   description?: string
   confidence?: Confidence
+  sources: string[]
+  artifacts: string[]
   steps: FlowStep[]
 }
 

@@ -41,10 +41,14 @@ connections: # directed; from/to may be components OR containers
 flows:
   - id: search-flow
     name: Browse and search
+    description: optional; what the flow achieves end to end
+    sources: [...] # optional
+    artifacts: [...] # optional
     confidence: verified | documented | inferred | unknown # optional; how well the sources support this flow
     steps:
       - connection: api-gw-to-search
         name: Request is sent to search service
+        description: optional; details of what happens in this step
 sources: # where the information came from
   - id: ...
     type: confluence | github | document | url | jira | adr | diagram | meeting-notes | code

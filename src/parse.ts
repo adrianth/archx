@@ -76,7 +76,9 @@ const flowSchema = z.object({
   name: str,
   description: str,
   confidence: str,
-  steps: z.array(z.object({ connection: z.string().min(1), name: str })).nullish(),
+  sources: strArr,
+  artifacts: strArr,
+  steps: z.array(z.object({ connection: z.string().min(1), name: str, description: str })).nullish(),
 })
 
 const documentSchema = z.object({
@@ -267,7 +269,18 @@ function parseFlows(section: unknown, arch: Architecture, add: Add) {
         return false
       })
       .map((s) => clean(s))
-    const flow = clean({ ...f, steps }) as Flow
+    const refs = (field: 'source' | 'artifact', ids: string[] | null | undefined, kind: EntityKind) =>
+      (ids ?? []).filter((id) => {
+        if (kindOf(arch, id) === kind) return true
+        add('warning', `Flow "${f.id}": ${field} "${id}" does not exist.`)
+        return false
+      })
+    const flow = clean({
+      ...f,
+      sources: refs('source', f.sources, 'source'),
+      artifacts: refs('artifact', f.artifacts, 'artifact'),
+      steps,
+    }) as Flow
     flow.confidence = checkConfidence(flow, add)
     arch.flows[f.id] = flow
   })

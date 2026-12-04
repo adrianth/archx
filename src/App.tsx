@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ReactFlowProvider } from '@xyflow/react'
 import { parseArchitecture } from './parse'
+import type { Flow } from './model'
 import { collapsibleContainers, filterByFlow } from './graph'
 import { LAYOUTS, type LayoutKind } from './layout'
 import { ActionsContext, type Actions, type Selection } from './context'
@@ -31,6 +32,7 @@ export default function App() {
   const [selection, setSelection] = useState<Selection | null>(null)
   const [history, setHistory] = useState<{ items: Selection[]; index: number }>({ items: [], index: -1 })
   const [flowId, setFlowId] = useState('')
+  const [stepIndex, setStepIndex] = useState(0)
   const [focus, setFocus] = useState<FocusRequest | null>(null)
   const [dragging, setDragging] = useState(false)
   const [promptCopied, setPromptCopied] = useState(false)
@@ -150,6 +152,30 @@ export default function App() {
     if (sel.type === 'entity') navigate(sel.id, false)
     else setSelection(sel)
   }
+  const goToStep = useCallback(
+    (index: number, f: Flow | undefined = activeFlow) => {
+      const st = f?.steps[index]
+      if (!st) return
+      setStepIndex(index)
+      navigate(st.connection)
+    },
+    [activeFlow, navigate],
+  )
+  const chooseFlow = (id: string) => {
+    setFlowId(id)
+    setStepIndex(0)
+    if (id && arch) goToStep(0, arch.flows[id])
+  }
+
+  // Keep the current step in sync when a connection of the flow is picked elsewhere.
+  useEffect(() => {
+    if (!activeFlow || selection?.type !== 'entity') return
+    const current = activeFlow.steps[stepIndex]?.connection
+    if (current === selection.id) return
+    const i = activeFlow.steps.findIndex((s) => s.connection === selection.id)
+    if (i >= 0) setStepIndex(i)
+  }, [activeFlow, selection, stepIndex])
+
   const canBack = history.index > 0
   const canForward = history.index < history.items.length - 1
 
@@ -228,7 +254,7 @@ export default function App() {
               {flows.length > 0 && (
                 <label className="control">
                   Flow
-                  <select value={activeFlow ? flowId : ''} onChange={(e) => setFlowId(e.target.value)}>
+                  <select value={activeFlow ? flowId : ''} onChange={(e) => chooseFlow(e.target.value)}>
                     <option value="">All components</option>
                     {flows.map((f) => (
                       <option key={f.id} value={f.id}>
@@ -329,6 +355,9 @@ export default function App() {
                   canForward={canForward}
                   onBack={() => step(-1)}
                   onForward={() => step(1)}
+                  flow={activeFlow}
+                  stepIndex={stepIndex}
+                  onStep={goToStep}
                 />
               )}
             </>

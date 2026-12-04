@@ -1,5 +1,5 @@
 import { useState, type PointerEvent, type ReactNode, type SyntheticEvent } from 'react'
-import type { Architecture, Described } from '../model'
+import type { Architecture, Described, Flow } from '../model'
 import { displayName, kindOf } from '../model'
 import type { Selection } from '../context'
 import { ArtifactViewer, UriLine } from './ArtifactViewer'
@@ -13,6 +13,9 @@ interface Props {
   canForward: boolean
   onBack: () => void
   onForward: () => void
+  flow?: Flow
+  stepIndex?: number
+  onStep?: (index: number) => void
 }
 
 const SIDEBAR_WIDTH_KEY = 'archx.sidebarWidth'
@@ -107,7 +110,7 @@ function Chips({ items }: { items: string[] }) {
   )
 }
 
-export function Sidebar({ arch, selection, onNavigate, canBack, canForward, onBack, onForward }: Props) {
+export function Sidebar({ arch, selection, onNavigate, canBack, canForward, onBack, onForward, flow, stepIndex = 0, onStep }: Props) {
   const nameOf = (id: string) =>
     displayName(arch.components[id] ?? arch.containers[id] ?? arch.connections[id] ?? { id })
 
@@ -199,6 +202,47 @@ export function Sidebar({ arch, selection, onNavigate, canBack, canForward, onBa
 
   const common = (e: Described) => (
     <>{e.description && <p className="description">{e.description}</p>}</>
+  )
+
+  const flowPanel = flow && (
+    <div className="flow-panel">
+      <header>
+        <div className="sidebar-heading">
+          <h2>{flow.name || flow.id}</h2>
+          <div className="muted">flow</div>
+        </div>
+        {flow.steps.length > 0 && onStep && (
+          <div className="nav-buttons">
+            <button className="nav-btn" aria-label="Previous step" title="Previous step" disabled={stepIndex <= 0} onClick={() => onStep(stepIndex - 1)}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
+            </button>
+            <button className="nav-btn" aria-label="Next step" title="Next step" disabled={stepIndex >= flow.steps.length - 1} onClick={() => onStep(stepIndex + 1)}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
+            </button>
+          </div>
+        )}
+      </header>
+      <div className="flow-panel-body">
+        {common(flow)}
+        {flow.steps[stepIndex] && (
+          <Field label={`Step ${stepIndex + 1} of ${flow.steps.length}`}>
+            {(() => {
+              const st = flow.steps[stepIndex]
+              const c = arch.connections[st.connection]
+              const name = st.name || c?.name || (c ? `${nameOf(c.from!)} → ${nameOf(c.to!)}` : st.connection)
+              return (
+                <>
+                  <div>{name}</div>
+                  {st.description && <p className="description">{st.description}</p>}
+                </>
+              )
+            })()}
+          </Field>
+        )}
+        {flow.confidence && <Field label="Confidence">{flow.confidence}</Field>}
+        {references(flow)}
+      </div>
+    </div>
   )
 
   let title = ''
@@ -330,6 +374,7 @@ export function Sidebar({ arch, selection, onNavigate, canBack, canForward, onBa
         onPointerUp={endResize}
         onPointerCancel={endResize}
       />
+      {flowPanel}
       <header>
         <div className="sidebar-heading">
           <h2>{title}</h2>

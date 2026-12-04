@@ -489,6 +489,21 @@ background-size: 14px 14px;
   padding: 14px 16px 10px;
   border-bottom: 1px solid var(--border);
 }
+.flow-panel {
+  flex: none;
+  max-height: 45%;
+  overflow: auto;
+  border-bottom: 2px solid var(--border);
+}
+.flow-panel header {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 14px 16px 6px;
+}
+.flow-panel-body {
+  padding: 0 16px 14px;
+}
 .sidebar-heading {
   flex: 1;
   min-width: 0;
