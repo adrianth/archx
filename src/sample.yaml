@@ -1,650 +1,1855 @@
 schemaVersion: "1.0"
 
 document:
-  id: netflix-streaming-platform
-  name: Netflix Streaming Platform
-  description: |
-    Simplified, illustrative view of Netflix's video streaming platform, based on public engineering blogs and open source projects.
-    Owner team names and some internal details are illustrative, not official.
-  version: "1.0"
+  id: netflix-digital-platform
+  name: Netflix Digital Platform
+  description: "Solution architecture of the Netflix digital streaming platform, reconstructed from the supplied public-source architecture files, engineering articles, conference presentations, documentation and open-source repositories. Covers client applications, edge access, federated GraphQL, playback and Open Connect content delivery, media processing, microservices runtime, online data, event streaming, observability and workflow orchestration. The architecture combines historical and more recent public descriptions; some services and integrations are illustrative or inferred rather than confirmed representations of Netflix's current internal production environment."
+  lastReviewed: "2026-12-04"
 
 containers:
-  - id: edge-access
-    name: Edge & Access
-    description: Entry points that terminate client traffic, route it and authenticate it
-    sources: [netflix-tech-blog, zuul-repo]
-    artifacts: [platform-overview]
-    metadata:
-      tier: edge
-      criticality: critical
-  - id: member-experience
-    name: Member Experience
-    description: Capabilities that shape what a member sees, searches and watches
-    sources: [netflix-tech-blog]
-    artifacts: [playback-flow]
-    metadata:
-      tier: business
-      criticality: high
-  - id: content-delivery
-    name: Content Delivery
-    description: Getting encoded video bytes to the member's device as close to them as possible
-    sources: [open-connect-site]
-    metadata:
-      tier: business
-      criticality: critical
-  - id: data-streaming
-    name: Data & Streaming
-    description: Event pipelines, operational and analytical data stores
-    sources: [keystone-blog, kafka-site]
-    metadata:
-      tier: data
-      criticality: high
-  - id: platform-services
-    name: Platform Services
-    description: Shared infrastructure for discovery, caching, orchestration, resilience and observability
-    sources: [eureka-repo, conductor-repo]
-    metadata:
-      tier: platform
-      criticality: high
+  - id: clients
+    name: Clients and Member Experience
+    description: Netflix members, studio users and client applications, together with account management, content discovery, catalog, authentication and personalization capabilities.
+
+  - id: edge
+    name: Edge and Traffic Entry
+    description: DNS traffic steering, edge points of presence, Zuul API gateway and device-specific backends that provide secure access to Netflix services.
+
+  - id: graph-api
+    name: Federated Graph API
+    description: Federated GraphQL gateway, schema registry, Domain Graph Services and the DGS development framework supporting distributed API ownership.
+
+  - id: playback-control
+    name: Playback and CDN Control Plane
+    description: AWS-hosted playback authorization, licensing, CDN steering and Open Connect cache management services.
+
+  - id: open-connect-cdn
+    name: Open Connect CDN Data Plane
+    description: Netflix's distributed content delivery network comprising appliances deployed within ISP networks and Internet Exchange Points, serving encoded video directly to clients.
+
+  - id: runtime-platform
+    name: Microservices Runtime and Delivery
+    description: Shared infrastructure for service discovery, container scheduling, application deployment, resilience and execution of Netflix microservices.
+
+  - id: online-data
+    name: Online Data Services
+    description: Operational persistence, caching and data abstraction capabilities using Cassandra, EVCache and DynamoDB.
+
+  - id: event-pipeline
+    name: Event and Stream Data Pipeline
+    description: Keystone event ingestion, routing, stream processing and analytical sinks, including Kafka, Flink, Elasticsearch and S3.
+
+  - id: observability
+    name: Operational Insight and Telemetry
+    description: Metrics, real-time event processing, sampled request debugging and operational monitoring capabilities.
+
+  - id: media-processing
+    name: Media Processing and Encoding
+    description: Cosmos media-processing platform, its asynchronous workflow and serverless execution layers, and the legacy Reloaded platform being incrementally replaced.
+
+  - id: workflow-orchestration
+    name: Workflow Orchestration
+    description: General-purpose workflow orchestration engines and event-driven extensions used to coordinate long-running distributed jobs.
 
 components:
-  # Edge & Access
+  - id: netflix-member
+    name: Netflix Member
+    type: user
+    description: Subscriber who browses and plays titles through Netflix client applications on supported devices.
+    container: clients
+    confidence: documented
+    sources: [src-open-connect-overview]
+
+  - id: studio-users
+    name: Studio and Content Engineering Users
+    type: user
+    description: Enterprise users who access internal content and engineering capabilities through Netflix's API gateway using enterprise authentication mechanisms.
+    container: clients
+    confidence: documented
+    sources: [src-infoq-edge-evolution]
+
   - id: member-app
-    name: Netflix Client Apps
+    name: Netflix Client Applications
+    aliases: [Netflix Client Apps, Netflix UI, Device Applications]
     type: ui
-    description: Device applications (TV, mobile, web) used by members to browse and play titles
-    container: edge-access
+    description: Applications running on televisions, mobile devices, web browsers and other supported devices. They support browsing, search, playback requests and direct video streaming from Open Connect appliances. Clients adapt video quality to network conditions and produce playback and UI telemetry.
+    container: clients
     technology: [React, Kotlin, Swift, C++]
-    owner: Partner Engineering
-    repoUrl: https://github.com/Netflix/falcor
-    sources: [netflix-tech-blog]
-    artifacts: [platform-overview]
-    metadata:
-      platforms: [tv, mobile, web]
-  - id: zuul-gateway
-    name: Zuul API Gateway
-    type: api
-    description: Edge gateway that routes, filters and load balances every client request to backend services
-    container: edge-access
-    technology: [Java, Netty]
-    owner: Cloud Gateway Team
-    repoUrl: https://github.com/Netflix/zuul
-    sources: [zuul-repo]
-    artifacts: [gateway-openapi]
-    metadata:
-      criticality: critical
+    confidence: documented
+    sources: [netflix-tech-blog, src-open-connect-overview, src-gutarin-keynote, src-zuul-springone-slides]
+    artifacts: [platform-overview, playback-flow, art-playback-sequence]
+
   - id: auth-service
     name: Authentication Service
     type: service
-    description: Validates member credentials and device identity and issues tokens
-    container: edge-access
+    description: Validates member credentials and device identity and provides authentication tokens for application requests. Its detailed implementation and current internal service boundary are not established by the supplied public sources.
+    container: clients
     technology: [Java, Spring Boot]
-    owner: Identity Team
-    repoUrl: https://github.com/example/authentication-service
+    confidence: inferred
     sources: [netflix-tech-blog]
     artifacts: [auth-token-schema]
-    metadata:
-      criticality: critical
 
-  # Member Experience
   - id: member-service
     name: Member Service
     type: service
-    description: Manages member accounts, profiles, plans and viewing preferences
-    container: member-experience
+    description: Manages member accounts, profiles, subscription plans and viewing preferences. Supports account and profile operations and provides entitlement information to playback services.
+    container: clients
     technology: [Java, Cassandra]
-    owner: Membership Team
-    repoUrl: https://github.com/example/member-service
-    sources: [netflix-tech-blog]
+    confidence: inferred
+    sources: [netflix-tech-blog, src-infoq-data-offline-online]
     artifacts: [member-profile-schema]
+
   - id: catalog-service
     name: Catalog Service
     type: service
-    description: Serves titles, artwork and metadata for browse and search
-    container: member-experience
+    description: Provides title metadata, artwork and catalog information for browsing and search. Uses distributed caching to reduce access to persistent data stores.
+    container: clients
     technology: [Java, Spring Boot]
-    owner: Content Discovery Team
-    repoUrl: https://github.com/example/catalog-service
-    sources: [netflix-tech-blog]
+    confidence: inferred
+    sources: [netflix-tech-blog, evcache-repo]
+
   - id: recommendation-service
     name: Recommendation Service
     type: service
-    description: Ranks titles and builds personalized rows using viewing history and ML models
-    container: member-experience
+    description: Produces personalized title rankings and recommendation rows using viewing history, extracted features and machine-learning models. Retrieves title metadata to enrich recommendation results.
+    container: clients
     technology: [Java, Python, TensorFlow]
-    owner: Personalization Team
-    repoUrl:
-      - https://github.com/example/recommendation-service
-      - https://github.com/example/recommendation-models
+    confidence: inferred
     sources: [netflix-tech-blog]
     artifacts: [recommendation-flow]
-    metadata:
-      modelRefresh: daily
-  - id: playback-service
-    name: Playback Service
-    type: service
-    description: Authorizes playback, picks the best stream and CDN, and returns a manifest to the device
-    container: member-experience
-    technology: [Java]
-    owner: Playback Team
-    repoUrl: https://github.com/example/playback-service
-    sources: [netflix-tech-blog, open-connect-site]
-    artifacts: [playback-flow, playback-proto]
-    metadata:
-      criticality: critical
 
-  # Content Delivery
+  - id: ultradns
+    name: Geo-DNS UltraDNS
+    type: external
+    description: Third-party DNS service described in Netflix's 2019 edge architecture. Resolves API hostnames to region-specific destinations to support geographic traffic steering and regional evacuation. Its current use is unconfirmed.
+    container: edge
+    technology: [DNS]
+    confidence: documented
+    sources: [src-infoq-edge-evolution]
+
+  - id: edge-pop
+    name: Edge Point of Presence
+    type: service
+    description: Proxy infrastructure positioned near clients that terminates TLS and forwards requests over Netflix's private backbone to backend infrastructure. Supports connection reuse and HTTP/2 multiplexing to reduce connection latency.
+    container: edge
+    confidence: documented
+    sources: [src-infoq-edge-evolution]
+
+  - id: zuul
+    name: Zuul API Gateway
+    aliases: [Zuul 2, Zuul Gateway, Cloud Gateway, Edge Gateway, API Gateway]
+    type: service
+    description: Netflix's Layer 7 application gateway built on Netty. Handles dynamic routing, filtering, load balancing, authentication propagation, retries, monitoring, resiliency and security. It supports backend request routing and publishes metrics and sampled requests to observability systems.
+    container: edge
+    technology: [Java, Netty]
+    owner: Cloud Gateway Team
+    repoUrl: [https://github.com/Netflix/zuul]
+    confidence: documented
+    sources: [zuul-repo, src-github-zuul, src-infoq-edge-evolution, src-zuul-springone-slides]
+    artifacts: [gateway-openapi]
+
+  - id: bff-nodejs
+    name: Node.js Backends for Frontends
+    aliases: [BFF, Node.js BFF]
+    type: service
+    description: Device-specific backend services owned by UI engineering teams. They call downstream services and assemble responses into formats appropriate for individual client applications.
+    container: edge
+    technology: [Node.js]
+    confidence: documented
+    sources: [src-infoq-edge-evolution]
+
+  - id: federated-gateway
+    name: Federated GraphQL Gateway
+    type: service
+    description: Kotlin-based gateway that composes the federated GraphQL schema, plans incoming queries and distributes subqueries to Domain Graph Services. Provides cross-cutting logging and monitoring without owning domain business logic.
+    container: graph-api
+    technology: [Kotlin, GraphQL]
+    confidence: documented
+    sources: [src-infoq-federated-graphql, src-infoq-scaling-graphql]
+
+  - id: schema-registry
+    name: GraphQL Schema Registry
+    type: service
+    description: Maintains mappings between GraphQL schemas and their implementing services. Provides self-service capabilities for registering Domain Graph Services and discovering the federated schema.
+    container: graph-api
+    technology: [GraphQL]
+    confidence: documented
+    sources: [src-infoq-federated-graphql, src-infoq-scaling-graphql]
+
+  - id: domain-graph-services
+    name: Domain Graph Services
+    aliases: [DGS, GraphQL Subgraphs]
+    type: service
+    description: Domain-owned GraphQL services implementing individual parts of the federated graph. They may operate as independent services calling existing microservices or as GraphQL interfaces within the microservices themselves.
+    container: graph-api
+    technology: [Spring Boot, graphql-java, GraphQL]
+    confidence: documented
+    sources: [src-infoq-federated-graphql, src-infoq-scaling-graphql]
+
+  - id: dgs-framework
+    name: Netflix DGS Framework
+    aliases: [DGS Framework]
+    type: library
+    description: Open-source Spring Boot GraphQL server framework supporting annotation-based resolvers, schema-driven code generation, federation, subscriptions, security integration and testing. The supplied repository documentation describes its evolution toward Spring for GraphQL and newer Spring Boot versions.
+    container: graph-api
+    technology: [Kotlin, Java, Spring Boot, graphql-java]
+    repoUrl: [https://github.com/Netflix/dgs-framework]
+    confidence: documented
+    sources: [src-github-dgs-framework, src-infoq-federated-graphql]
+
+  - id: playback-service
+    name: Playback Application Services
+    aliases: [Playback Service, NCCP, Netflix Content Control Protocol]
+    type: service
+    description: AWS-hosted playback application capabilities that authorize playback, validate licensing and determine required media files based on client characteristics and network conditions. They request CDN steering information and return playback manifests and Open Connect appliance URLs to clients. The mapping of the historical NCCP name to this service boundary is an assumption.
+    container: playback-control
+    technology: [Java]
+    confidence: documented
+    sources: [netflix-tech-blog, open-connect-site, src-open-connect-overview, src-infoq-edge-evolution]
+    artifacts: [playback-flow, playback-proto, art-playback-sequence]
+
+  - id: steering-service
+    name: Open Connect Steering Service
+    type: service
+    description: Selects suitable Open Connect appliances for playback sessions using file availability, appliance health and network proximity. Uses state maintained by the cache control service and returns appliance URLs to playback services.
+    container: playback-control
+    owner: Open Connect Team
+    confidence: documented
+    sources: [src-open-connect-overview, src-gutarin-keynote]
+    artifacts: [art-playback-sequence]
+
+  - id: cache-control-service
+    name: Open Connect Cache Control Service
+    aliases: [Cache Control, Open Connect Control Plane]
+    type: service
+    description: Maintains Open Connect appliance health, BGP routing information and file inventories. Coordinates content placement, file hashing and appliance fill operations, generally scheduling content distribution during off-peak periods. Also maintains playback-related telemetry.
+    container: playback-control
+    owner: Open Connect Team
+    confidence: documented
+    sources: [src-open-connect-overview, src-gutarin-keynote]
+    artifacts: [art-playback-sequence, art-open-connect-overview-pdf]
+
   - id: open-connect
     name: Open Connect CDN
+    aliases: [Netflix CDN, Open Connect Network]
     type: storage
-    description: Netflix's own CDN of appliances placed in ISP networks that cache and serve video files
-    container: content-delivery
+    description: Netflix's purpose-built content delivery network consisting of distributed cache appliances in ISP networks and Internet Exchange Points. It serves encoded video and image content directly to clients, keeping video delivery separate from the AWS-hosted control plane.
+    container: open-connect-cdn
     technology: [FreeBSD, NGINX]
     owner: Open Connect Team
-    repoUrl: https://openconnect.netflix.com
-    sources: [open-connect-site]
-    metadata:
-      deployment: ISP-embedded appliances
-  - id: encoding-pipeline
-    name: Video Encoding Pipeline
+    confidence: documented
+    sources: [open-connect-site, src-open-connect-overview, src-gutarin-keynote]
+    artifacts: [platform-overview, art-open-connect-overview-pdf]
+
+  - id: oca
+    name: Open Connect Appliance
+    aliases: [OCA, Flash OCA, Storage OCA, Cache Appliance]
     type: service
-    description: Transcodes studio masters into many bitrate and codec variants and pushes them to the CDN
-    container: content-delivery
-    technology: [Java, Titus]
-    owner: Media Algorithms Team
-    repoUrl: https://github.com/Netflix/titus
-    sources: [netflix-tech-blog]
+    description: Purpose-built appliance that caches encoded video and image files and serves content over HTTP and HTTPS, including range requests. Appliances report health, learned BGP routes and file inventories to the control plane but do not store member account data. They can also obtain content from peer appliances.
+    container: open-connect-cdn
+    technology: [FreeBSD, NGINX, BIRD]
+    owner: Open Connect Team
+    confidence: documented
+    sources: [src-open-connect-overview, src-gutarin-keynote, src-infoq-open-connect-ops]
+    artifacts: [art-open-connect-overview-pdf, art-playback-sequence]
 
-  # Data & Streaming
-  - id: viewing-events
-    name: Viewing Events
-    type: topic
-    description: Publish/subscribe fan-out of playback and UI events from all devices
-    container: data-streaming
-    technology: [Kafka]
-    owner: Data Platform Team
-    repoUrl: https://github.com/apache/kafka
-    sources: [keystone-blog, kafka-site]
-    artifacts: [viewing-event-asyncapi]
-  - id: keystone-pipeline
-    name: Keystone Pipeline
-    type: stream
-    description: Real-time stream processing platform that routes events to sinks such as S3, Elasticsearch and Kafka
-    container: data-streaming
-    technology: [Flink, Kafka]
-    owner: Data Platform Team
-    repoUrl: https://github.com/Netflix/mantis
-    sources: [keystone-blog]
-  - id: cassandra-cluster
-    name: Cassandra Cluster
-    type: database
-    description: Wide-column store holding member, viewing history and other high-volume operational data
-    container: data-streaming
-    technology: [Apache Cassandra]
-    owner: Data Store Team
-    repoUrl: https://github.com/apache/cassandra
-    sources: [cassandra-site]
-    metadata:
-      consistency: tunable, eventual by default
-  - id: data-lake
-    name: Data Lake
-    type: storage
-    description: Long-term analytical storage of events and snapshots for batch analytics and ML training
-    container: data-streaming
-    technology: [Amazon S3, Apache Iceberg]
-    owner: Data Platform Team
-    repoUrl: https://github.com/apache/iceberg
-    sources: [keystone-blog]
-  - id: encode-job-queue
-    name: Encode Job Queue
-    type: queue
-    description: Point-to-point queue of encoding jobs consumed once by the encoding workers
-    container: data-streaming
-    technology: [Amazon SQS]
-    owner: Media Algorithms Team
-    repoUrl: https://github.com/example/encode-job-queue
-    sources: [netflix-tech-blog]
+  - id: oc-partner-portal
+    name: Open Connect Partner Portal
+    type: ui
+    description: Portal that enables ISP partners to monitor the status and performance of their embedded Open Connect appliances.
+    container: open-connect-cdn
+    confidence: documented
+    sources: [src-open-connect-overview]
 
-  # Platform Services
+  - id: isp-networks
+    name: ISP Networks and Internet Exchange Points
+    type: external
+    description: External networks that host Open Connect appliances and peer with Netflix. ISP partners provide physical infrastructure and connectivity and determine how their subscribers are routed to embedded appliances.
+    container: open-connect-cdn
+    confidence: documented
+    sources: [src-open-connect-overview, src-gutarin-keynote]
+
   - id: eureka
-    name: Eureka
+    name: Eureka Service Registry
+    aliases: [Netflix Eureka]
     type: service
-    description: Service registry that lets services find each other and supports client-side load balancing
-    container: platform-services
+    description: REST-based service registry supporting service discovery, client-side load balancing and failover. It also supports deployment operations, Cassandra maintenance and discovery of EVCache server instances.
+    container: runtime-platform
+    technology: [Java, REST]
+    repoUrl: [https://github.com/Netflix/eureka]
+    confidence: documented
+    sources: [eureka-repo, src-github-eureka]
+
+  - id: titus-gateway
+    name: Titus Gateway
+    type: api
+    description: API tier of the Titus container platform. Accepts client requests, validates job specifications and exposes REST and gRPC interfaces for container management. The supplied control-plane repository is archived.
+    container: runtime-platform
+    technology: [REST, gRPC]
+    repoUrl: [https://github.com/Netflix/titus-control-plane]
+    confidence: documented
+    sources: [src-titus-overview, src-github-titus-control-plane]
+
+  - id: titus-master
+    name: Titus Master
+    type: service
+    description: Replicated, leader-elected scheduler that places containerized jobs onto EC2 agents. The documented open-source architecture uses Apache Mesos and ZooKeeper for scheduling and leader election and Cassandra for persistent state.
+    container: runtime-platform
+    technology: [Apache Mesos, ZooKeeper, Cassandra]
+    repoUrl: [https://github.com/Netflix/titus-control-plane]
+    confidence: documented
+    sources: [src-titus-overview, src-github-titus-control-plane, src-infoq-titus]
+
+  - id: titus-agent
+    name: Titus Agent
+    type: service
+    description: Host-level component running on EC2 instances. Configures storage and networking, launches containers using Docker, monitors execution, reports task status and performs cleanup after completion.
+    container: runtime-platform
+    technology: [Docker]
+    confidence: documented
+    sources: [src-titus-overview]
+
+  - id: spinnaker
+    name: Spinnaker
+    type: service
+    description: Continuous delivery platform originally developed at Netflix and subsequently open-sourced. Manages application deployment pipelines across AWS, Kubernetes and other cloud environments and integrates with container execution platforms such as Titus.
+    container: runtime-platform
     technology: [Java]
-    owner: Cloud Platform Team
-    repoUrl: https://github.com/Netflix/eureka
-    sources: [eureka-repo]
-  - id: evcache
-    name: EVCache
-    type: database
-    description: Distributed in-memory cache built on Memcached, used to cut load on persistent stores
-    container: platform-services
-    technology: [Memcached, Java]
-    owner: Cloud Platform Team
-    repoUrl: https://github.com/Netflix/EVCache
-    sources: [evcache-repo]
-  - id: conductor
-    name: Conductor
-    type: service
-    description: Workflow orchestration engine that coordinates long-running microservice workflows
-    container: platform-services
-    technology: [Java, Redis]
-    owner: Workflow Team
-    repoUrl: https://github.com/Netflix/conductor
-    sources: [conductor-repo]
+    repoUrl: [https://github.com/spinnaker/spinnaker]
+    confidence: documented
+    sources: [src-spinnaker-io, src-infoq-titus]
+
   - id: hystrix
     name: Hystrix
     type: library
-    description: Latency and fault tolerance library providing circuit breakers (now in maintenance mode)
-    container: platform-services
+    description: Latency and fault-tolerance library providing circuit breakers and isolation mechanisms for distributed service calls. The Netflix open-source repository is in maintenance mode.
+    container: runtime-platform
     technology: [Java]
-    owner: Resilience Team
-    repoUrl: https://github.com/Netflix/Hystrix
+    repoUrl: [https://github.com/Netflix/Hystrix]
+    confidence: documented
     sources: [hystrix-repo]
-  - id: atlas
-    name: Atlas Telemetry
-    type: service
-    description: Dimensional time-series metrics system used for monitoring and alerting
-    container: platform-services
-    technology: [Scala]
-    owner: Observability Team
-    repoUrl: https://github.com/Netflix/atlas
-    sources: [atlas-repo]
 
-  # Ungrouped external systems
+  - id: domain-microservices
+    name: Netflix Domain Microservices
+    aliases: [Mid-tier Services, Backend Microservices]
+    type: service
+    description: Aggregate representation of the domain microservices implementing Netflix business capabilities. Services are accessed through edge and GraphQL layers, use Eureka for discovery, access operational data through data abstractions and caching, and publish events into Keystone. Individual service boundaries are not enumerated in the public sources.
+    container: runtime-platform
+    technology: [Java]
+    confidence: inferred
+    sources: [src-github-eureka, src-infoq-edge-evolution, src-infoq-federated-graphql, src-infoq-data-offline-online]
+
+  - id: kv-dal
+    name: Key-Value Data Abstraction Layer
+    aliases: [KV DAL, Data Gateway, KV Abstraction]
+    type: service
+    description: Data Gateway capability that abstracts underlying persistence and caching engines behind a common key-value API. Namespaces can combine Cassandra, EVCache and DynamoDB backends and provide configuration, circuit breaking, load shedding and failover.
+    container: online-data
+    technology: [Key-Value API]
+    owner: Data Platform
+    confidence: documented
+    sources: [src-infoq-data-offline-online, src-slideshare-data-abstraction]
+
+  - id: cassandra
+    name: Apache Cassandra Clusters
+    aliases: [Cassandra Cluster, Cassandra]
+    type: database
+    description: Distributed wide-column operational database providing durable, high-throughput storage for member information, viewing history and other application data. Also used as a backing store by the key-value abstraction and the documented Titus scheduler architecture.
+    container: online-data
+    technology: [Apache Cassandra, CQL]
+    confidence: documented
+    sources: [cassandra-site, src-infoq-data-offline-online, src-slideshare-data-abstraction, src-titus-overview]
+    artifacts: [member-profile-schema]
+
+  - id: evcache
+    name: EVCache
+    aliases: [Netflix EVCache]
+    type: database
+    description: Distributed in-memory caching system built on Memcached. Provides low-latency access to frequently used application data, supports multi-availability-zone writes and local-zone reads with fallback, and registers server instances through Eureka. Consistency is best-effort and cache entries generally have time-to-live values.
+    container: online-data
+    technology: [Java, Memcached, spymemcached]
+    repoUrl: [https://github.com/Netflix/EVCache]
+    confidence: documented
+    sources: [evcache-repo, src-evcache-intro, src-evcache-wiki]
+
+  - id: dynamodb
+    name: Amazon DynamoDB
+    type: database
+    description: AWS-managed key-value database identified as one of the storage engines available behind Netflix's key-value abstraction.
+    container: online-data
+    technology: [AWS DynamoDB]
+    confidence: documented
+    sources: [src-slideshare-data-abstraction, src-infoq-data-offline-online]
+
+  - id: viewing-events
+    name: Viewing Events
+    type: topic
+    description: Logical publish/subscribe event channel carrying playback and user-interface activity from Netflix devices and services into the event-processing ecosystem. The first supplied architecture describes a Kafka-backed viewing event channel.
+    container: event-pipeline
+    technology: [Apache Kafka]
+    confidence: documented
+    sources: [keystone-blog, kafka-site]
+    artifacts: [viewing-event-asyncapi]
+
+  - id: fronting-kafka
+    name: Keystone Fronting Kafka
+    aliases: [Fronting Kafka, Keystone Kafka]
+    type: topic
+    description: Primary Kafka ingestion layer receiving business and operational events from application producers. The documented design uses sticky partitioning and best-effort producer delivery to prevent event infrastructure problems from disrupting application request processing.
+    container: event-pipeline
+    technology: [Apache Kafka]
+    confidence: documented
+    sources: [src-infoq-keystone-2016, src-slideshare-keystone, src-infoq-keystone-2018]
+
+  - id: keystone-pipeline
+    name: Keystone Routing Service
+    aliases: [Keystone Pipeline, Keystone Event Pipeline]
+    type: service
+    description: Event routing and processing platform that consumes Kafka events and delivers them to downstream sinks such as S3, Elasticsearch and secondary Kafka clusters. The documented historical architecture uses isolated routing jobs with at-least-once delivery semantics.
+    container: event-pipeline
+    technology: [Apache Kafka, Apache Samza, Docker]
+    owner: Real-time Data Infrastructure Team
+    confidence: documented
+    sources: [keystone-blog, src-infoq-keystone-2016, src-slideshare-keystone]
+
+  - id: keystone-spaas
+    name: Keystone Stream Processing as a Service
+    type: service
+    description: Self-service platform for custom stream-processing jobs using Apache Flink. Each job can run in an independent Flink cluster, deployed through Spinnaker, with managed Kafka, Elasticsearch and Hive connectors.
+    container: event-pipeline
+    technology: [Apache Flink, ZooKeeper, S3]
+    confidence: documented
+    sources: [src-infoq-keystone-2018]
+
+  - id: consumer-kafka
+    name: Keystone Consumer Kafka
+    type: topic
+    description: Secondary Kafka clusters receiving routed events from the Keystone routing layer and providing event streams for downstream consumers.
+    container: event-pipeline
+    technology: [Apache Kafka]
+    confidence: documented
+    sources: [src-infoq-keystone-2016, src-slideshare-keystone]
+
+  - id: elasticsearch
+    name: Elasticsearch Event Sink
+    type: database
+    description: Elasticsearch clusters receiving routed events for near-real-time search, analysis and operational use cases. Separate routing jobs isolate sink failures.
+    container: event-pipeline
+    technology: [Elasticsearch]
+    confidence: documented
+    sources: [src-infoq-keystone-2016]
+
+  - id: s3-batch-sink
+    name: S3 Analytical Data Lake
+    aliases: [Data Lake, S3 Batch Sink]
+    type: storage
+    description: Long-term storage for processed event data and snapshots used by batch analytics and machine-learning workloads. The documented Keystone design lands events in S3 for downstream EMR processing.
+    container: event-pipeline
+    technology: [Amazon S3, Apache Iceberg, EMR]
+    confidence: documented
+    sources: [keystone-blog, src-infoq-keystone-2016]
+
+  - id: encode-job-queue
+    name: Encode Job Queue
+    type: queue
+    description: Point-to-point queue representing the encoding job distribution mechanism in the first supplied architecture. Encoding workers consume individual jobs. The specific SQS implementation is illustrative and is not independently confirmed by the other supplied public sources.
+    container: media-processing
+    technology: [Amazon SQS]
+    confidence: inferred
+    sources: [netflix-tech-blog]
+
+  - id: atlas
+    name: Atlas Metrics System
+    aliases: [Atlas Telemetry]
+    type: database
+    description: Netflix's dimensional time-series metrics system providing near-real-time operational insight, dashboards, graphing and alerting. Receives metrics from application infrastructure including the edge gateway.
+    container: observability
+    technology: [Scala]
+    repoUrl: [https://github.com/Netflix/atlas]
+    confidence: documented
+    sources: [atlas-repo, src-atlas-docs, src-github-atlas]
+    artifacts: [atlas-overview, art-atlas-overview]
+
+  - id: mantis
+    name: Mantis
+    type: service
+    description: Real-time stream-processing platform for operational monitoring, event analysis and anomaly detection. Processes events from systems including Zuul and supports sampled request debugging and operational alerting.
+    container: observability
+    technology: [RxJava, Apache Mesos]
+    repoUrl: [https://github.com/Netflix/mantis]
+    confidence: documented
+    sources: [src-mantis-docs, src-mantis-use-cases, src-github-mantis, src-infoq-mantis]
+
+  - id: raven
+    name: Raven Request Debugging UI
+    type: ui
+    description: Engineering interface for defining filters that select specific requests and responses for debugging. Matching traffic is streamed to Mantis rather than requiring all requests to be logged and indexed.
+    container: observability
+    confidence: documented
+    sources: [src-infoq-edge-evolution, src-mantis-use-cases]
+
+  - id: cosmos-optimus
+    name: Cosmos Optimus
+    type: api
+    description: External-facing API layer of the Cosmos media-processing platform. Converts incoming requests, such as encoding requests, into internal business models and submits work to the workflow layer.
+    container: media-processing
+    confidence: documented
+    sources: [src-infoq-cosmos-vq, src-register-cosmos]
+
+  - id: cosmos-plato
+    name: Cosmos Plato
+    type: service
+    description: Durable workflow orchestration layer within Cosmos. Models media-processing business rules, coordinates processing steps and uses asynchronous message passing to make distributed function execution resilient to transient RPC failures.
+    container: media-processing
+    confidence: documented
+    sources: [src-infoq-cosmos-vq, src-temporal-plato, src-register-cosmos]
+
+  - id: cosmos-stratum
+    name: Cosmos Stratum
+    type: serverless
+    description: Serverless execution layer for stateless, compute-intensive media-processing functions. Functions are packaged as Docker images and scaled according to queue demand, supporting long-running workloads and parallel media processing.
+    container: media-processing
+    technology: [Docker]
+    confidence: documented
+    sources: [src-register-cosmos, src-infoq-cosmos-vq]
+
+  - id: timestone
+    name: Timestone
+    type: queue
+    description: Priority-based asynchronous messaging mechanism used by Cosmos components to exchange workflow requests and function invocations. Evidence in the supplied sources includes a Russian-language translation of Netflix material, so implementation details have lower evidential confidence.
+    container: media-processing
+    confidence: documented
+    sources: [src-habr-timestone, src-infoq-cosmos-vq]
+
+  - id: reloaded
+    name: Reloaded Legacy Media Platform
+    aliases: [Reloaded]
+    type: service
+    description: Legacy third-generation media-processing platform incrementally being replaced by Cosmos using a strangler-fig migration strategy. Bridge workflows route selected video-quality processing requests into Cosmos during the transition.
+    container: media-processing
+    confidence: documented
+    sources: [src-register-cosmos, src-infoq-cosmos-vq]
+
+  - id: conductor
+    name: Netflix Conductor
+    aliases: [Conductor Workflow Engine]
+    type: service
+    description: Microservice workflow orchestration engine originally developed and maintained by Netflix. Netflix's open-source repository is archived and its OSS maintenance ended in December 2023; the project continues under conductor-oss. The supplied sources do not establish whether Netflix continues to operate it internally.
+    container: workflow-orchestration
+    technology: [Java, Spring Boot, Redis]
+    repoUrl: [https://github.com/Netflix/Conductor, https://github.com/conductor-oss/conductor]
+    confidence: documented
+    sources: [conductor-repo, src-github-conductor, src-github-conductor-oss]
+
+  - id: maestro
+    name: Maestro Workflow Orchestrator
+    type: service
+    description: Netflix workflow-as-a-service platform for scheduling and coordinating data-platform workflows and jobs. The open-source implementation is a Spring Boot application with a REST API and event publishing capabilities.
+    container: workflow-orchestration
+    technology: [Java, Spring Boot]
+    repoUrl: [https://github.com/Netflix/maestro]
+    confidence: documented
+    sources: [src-github-maestro]
+    artifacts: [art-maestro-readme]
+
+  - id: maestro-events-topic
+    name: Maestro Events Topic
+    type: topic
+    description: AWS SNS topic receiving workflow and step-status events published by the Maestro server. An SQS queue subscribes to the topic for asynchronous consumption by extensions.
+    container: workflow-orchestration
+    technology: [AWS SNS, AWS SQS]
+    confidence: documented
+    sources: [src-github-maestro]
+    artifacts: [art-maestro-readme]
+
+  - id: maestro-extensions
+    name: Maestro Extensions
+    type: service
+    description: Separate Spring Boot service that consumes Maestro step-status events through an SQS queue and exposes additional workflow views, including flattened foreach-step representations, through its REST API.
+    container: workflow-orchestration
+    technology: [Java, Spring Boot, AWS SQS]
+    repoUrl: [https://github.com/Netflix/maestro]
+    confidence: documented
+    sources: [src-github-maestro]
+    artifacts: [art-maestro-readme]
+
   - id: aws
     name: Amazon Web Services
     type: external
-    description: Public cloud hosting compute, storage and managed services for the control plane
-    technology: [EC2, S3, SQS]
-    owner: Vendor
-    repoUrl: https://github.com/aws
-    sources: [netflix-tech-blog]
-    metadata:
-      vendor: Amazon
-      criticality: critical
+    description: External cloud infrastructure provider hosting the Netflix control-plane capabilities and associated compute, storage and managed services. Specific AWS deployment details vary across the historical architecture sources.
+    technology: [AWS EC2, Amazon S3, Amazon SQS, AWS SNS, DynamoDB]
+    confidence: documented
+    sources: [netflix-tech-blog, src-titus-overview, src-infoq-edge-evolution]
+
   - id: payment-provider
-    name: Payment Providers
+    name: Third-party Payment Providers
     type: external
-    description: Third-party payment processors used for subscription billing
+    description: External payment processors used for subscription billing and recurring member payments. Provider identities, integration contracts and current billing architecture are not established by the supplied public sources.
     technology: [HTTPS]
-    owner: Vendor
-    repoUrl: not public
+    confidence: inferred
     sources: [netflix-tech-blog]
     artifacts: [billing-notes]
-    metadata:
-      vendor: Various
-      criticality: high
 
 connections:
+  - id: member-to-client-app
+    name: Uses client application
+    from: netflix-member
+    to: member-app
+    interaction: sync
+    style: request-response
+    protocol: UI
+    confidence: documented
+    description: Members use client applications to browse, search and play titles.
+    sources: [src-open-connect-overview]
+
   - id: app-to-zuul
-    name: API requests
+    name: Client API requests
     from: member-app
-    to: zuul-gateway
+    to: zuul
     interaction: sync
     style: request-response
     protocol: HTTPS
-    description: All device traffic enters through the gateway
-    sources: [zuul-repo]
+    confidence: documented
+    description: Client application requests enter the Netflix backend through the edge gateway. Authentication and routing are handled centrally.
+    sources: [zuul-repo, src-github-zuul]
     artifacts: [gateway-openapi]
-    metadata:
-      auth: bearer token
+
+  - id: studio-to-zuul
+    name: Enterprise API access
+    from: studio-users
+    to: zuul
+    interaction: sync
+    style: request-response
+    protocol: HTTPS
+    confidence: documented
+    description: Studio and content engineering users access backend capabilities through Zuul using enterprise authentication mechanisms such as OAuth and mutual TLS.
+    sources: [src-infoq-edge-evolution]
+
+  - id: app-to-auth
+    name: Authenticate client
+    from: member-app
+    to: auth-service
+    interaction: sync
+    style: request-response
+    protocol: HTTPS
+    confidence: inferred
+    description: Client authentication and device identity are validated before protected application operations are performed. The specific direct authentication endpoint and routing path are not established.
+    sources: [netflix-tech-blog]
+    artifacts: [auth-token-schema]
+
+  - id: app-to-ultradns
+    name: Resolve API hostname
+    from: member-app
+    to: ultradns
+    interaction: sync
+    style: request-response
+    protocol: DNS
+    confidence: documented
+    description: Clients resolve API hostnames through geographically aware DNS to obtain region-specific destinations. The historical design describes this mechanism as supporting traffic steering and regional evacuation.
+    sources: [src-infoq-edge-evolution]
+
+  - id: app-to-edge-pop
+    name: Connect to edge PoP
+    from: member-app
+    to: edge-pop
+    interaction: sync
+    style: request-response
+    protocol: HTTPS
+    confidence: documented
+    description: Client connections terminate TLS at a nearby edge point of presence to reduce connection establishment latency.
+    sources: [src-infoq-edge-evolution]
+
+  - id: edge-pop-to-zuul
+    name: Forward over private backbone
+    from: edge-pop
+    to: zuul
+    interaction: sync
+    style: request-response
+    protocol: HTTP/2
+    confidence: documented
+    description: The edge PoP forwards client requests over Netflix's private backbone using pre-established multiplexed HTTP/2 connections.
+    sources: [src-infoq-edge-evolution]
+
   - id: zuul-to-auth
-    name: Validate token
-    from: zuul-gateway
+    name: Validate caller identity
+    from: zuul
     to: auth-service
     interaction: sync
     style: request-response
     protocol: REST
-    description: Gateway filters verify the caller before routing
-    sources: [zuul-repo]
-    artifacts: [auth-token-schema]
-  - id: zuul-to-catalog
-    name: Browse and search
-    from: zuul-gateway
-    to: catalog-service
-    interaction: sync
-    style: request-response
-    protocol: REST
-    description: Routes browse and search calls
-    sources: [zuul-repo]
-  - id: zuul-to-recommendation
-    name: Personalized rows
-    from: zuul-gateway
-    to: recommendation-service
-    interaction: sync
-    style: request-response
-    protocol: REST
-    description: Fetches personalized home page rows
-    sources: [netflix-tech-blog]
-  - id: zuul-to-playback
-    name: Start playback
-    from: zuul-gateway
-    to: playback-service
-    interaction: sync
-    style: request-response
-    protocol: gRPC
-    description: Requests playback authorization and manifest
-    sources: [netflix-tech-blog]
-    artifacts: [playback-proto]
+    confidence: inferred
+    description: Gateway authentication filters validate caller identity and propagate authentication context to downstream services. The precise internal authentication service integration is not confirmed.
+    sources: [zuul-repo, netflix-tech-blog]
+
   - id: zuul-to-member
-    name: Account and profile
-    from: zuul-gateway
+    name: Account and profile operations
+    from: zuul
     to: member-service
     interaction: sync
     style: request-response
     protocol: REST
-    description: Reads and updates account data
-    sources: [zuul-repo]
+    confidence: inferred
+    description: The gateway routes member account, profile and subscription requests to the member capability.
+    sources: [netflix-tech-blog]
+
+  - id: zuul-to-catalog
+    name: Browse and search
+    from: zuul
+    to: catalog-service
+    interaction: sync
+    style: request-response
+    protocol: REST
+    confidence: inferred
+    description: The gateway routes catalog browsing and search requests to the catalog capability.
+    sources: [netflix-tech-blog]
+
+  - id: zuul-to-recommendation
+    name: Personalized recommendations
+    from: zuul
+    to: recommendation-service
+    interaction: sync
+    style: request-response
+    protocol: REST
+    confidence: inferred
+    description: The gateway forwards personalized home page and recommendation requests to the recommendation capability.
+    sources: [netflix-tech-blog]
+
+  - id: zuul-to-playback
+    name: Playback authorization request
+    from: zuul
+    to: playback-service
+    interaction: sync
+    style: request-response
+    protocol: HTTP
+    confidence: inferred
+    description: The gateway routes playback requests to playback application services. The supplied public material establishes the gateway and playback capabilities but does not confirm every intermediate hop.
+    sources: [netflix-tech-blog, src-infoq-edge-evolution]
+
+  - id: zuul-to-bff
+    name: Route device-specific requests
+    from: zuul
+    to: bff-nodejs
+    interaction: sync
+    style: request-response
+    protocol: HTTP
+    confidence: inferred
+    description: UI-specific requests are routed to device-oriented Node.js BFFs that aggregate downstream service responses.
+    sources: [src-infoq-edge-evolution]
+
+  - id: zuul-to-federated-gateway
+    name: Route GraphQL traffic
+    from: zuul
+    to: federated-gateway
+    interaction: sync
+    style: request-response
+    protocol: GraphQL over HTTP
+    confidence: inferred
+    description: Assumed integration between the edge gateway and federated GraphQL gateway. The supplied sources establish both capabilities but do not explicitly confirm this routing path.
+    sources: [src-infoq-edge-evolution, src-infoq-federated-graphql]
+
+  - id: zuul-to-domain-microservices
+    name: Route backend requests
+    from: zuul
+    to: domain-microservices
+    interaction: sync
+    style: request-response
+    protocol: HTTP
+    confidence: documented
+    description: Zuul applies routing rules, load balancing and retry policies when forwarding requests to backend service clusters. It propagates identity information and supports per-user routing overrides.
+    sources: [src-infoq-edge-evolution, src-github-zuul]
+
+  - id: bff-to-domain-services
+    name: Aggregate backend responses
+    from: bff-nodejs
+    to: domain-microservices
+    interaction: sync
+    style: request-response
+    protocol: HTTP
+    confidence: documented
+    description: BFF services call backend capabilities and aggregate results into device-specific response formats.
+    sources: [src-infoq-edge-evolution]
+
   - id: zuul-to-eureka
-    name: Discover services
-    from: zuul-gateway
+    name: Discover backend instances
+    from: zuul
     to: eureka
     interaction: sync
     style: request-response
     protocol: REST
-    description: Resolves healthy service instances for routing
-    sources: [eureka-repo]
+    confidence: inferred
+    description: Eureka provides service discovery capabilities in the Netflix microservices ecosystem. Direct Zuul integration for the described deployment is not explicitly established.
+    sources: [src-zuul-springone-slides, src-github-eureka]
+
+  - id: federated-to-dgs
+    name: Execute GraphQL subqueries
+    from: federated-gateway
+    to: domain-graph-services
+    interaction: sync
+    style: request-response
+    protocol: GraphQL
+    confidence: documented
+    description: The federated gateway decomposes client queries into subqueries and sends them to the Domain Graph Services responsible for the requested fields.
+    sources: [src-infoq-scaling-graphql, src-infoq-federated-graphql]
+
+  - id: federated-to-registry
+    name: Read schema mappings
+    from: federated-gateway
+    to: schema-registry
+    interaction: sync
+    style: request-response
+    protocol: GraphQL
+    confidence: documented
+    description: The gateway retrieves schema-to-service mappings to determine which Domain Graph Services should receive individual subqueries.
+    sources: [src-infoq-scaling-graphql, src-infoq-federated-graphql]
+
+  - id: dgs-to-registry
+    name: Register domain schema
+    from: domain-graph-services
+    to: schema-registry
+    interaction: sync
+    style: command
+    protocol: HTTP
+    confidence: documented
+    description: Domain Graph Services register their schemas so that their fields become discoverable through the federated graph.
+    sources: [src-infoq-federated-graphql]
+
+  - id: dgs-to-domain-services
+    name: Access domain business logic
+    from: domain-graph-services
+    to: domain-microservices
+    interaction: sync
+    style: request-response
+    protocol: HTTP
+    confidence: documented
+    description: Domain Graph Services retrieve domain data from underlying microservices where they are implemented as separate services. Some DGS implementations may instead be the microservice itself.
+    sources: [src-infoq-scaling-graphql]
+
+  - id: playback-to-member
+    name: Check subscription entitlement
+    from: playback-service
+    to: member-service
+    interaction: sync
+    style: request-response
+    protocol: gRPC
+    confidence: inferred
+    description: Playback checks member subscription entitlements and applicable plan restrictions before authorizing a requested stream. The protocol is taken from the illustrative first architecture.
+    sources: [netflix-tech-blog]
+    artifacts: [playback-flow, playback-proto]
+
+  - id: playback-to-steering
+    name: Request Open Connect selection
+    from: playback-service
+    to: steering-service
+    interaction: sync
+    style: request-response
+    protocol: HTTPS
+    confidence: documented
+    description: Playback services submit required file information and client characteristics to the steering service and receive suitable Open Connect appliance URLs.
+    sources: [src-open-connect-overview]
+    artifacts: [art-playback-sequence]
+
+  - id: steering-to-cache-control
+    name: Read appliance state
+    from: steering-service
+    to: cache-control-service
+    interaction: sync
+    style: request-response
+    protocol: HTTPS
+    confidence: documented
+    description: Steering obtains appliance health, learned routes and file availability from the cache control capability to select suitable appliances.
+    sources: [src-open-connect-overview, src-gutarin-keynote]
+    artifacts: [art-playback-sequence]
+
+  - id: playback-to-open-connect
+    name: Resolve CDN endpoints
+    from: playback-service
+    to: open-connect
+    interaction: sync
+    style: request-response
+    protocol: HTTPS
+    confidence: documented
+    description: Playback services obtain appropriate Open Connect delivery endpoints and return stream URLs to the client. The CDN itself serves the video bytes directly.
+    sources: [open-connect-site, src-open-connect-overview]
+    artifacts: [playback-flow, art-playback-sequence]
+
+  - id: app-to-open-connect
+    name: Stream video segments
+    from: member-app
+    to: open-connect
+    interaction: sync
+    style: request-response
+    protocol: HTTPS
+    confidence: documented
+    description: Client applications download video files and adaptive bitrate segments directly from assigned Open Connect endpoints using HTTP range requests. Video delivery does not pass through the playback control plane.
+    sources: [open-connect-site, src-open-connect-overview, src-gutarin-keynote]
+    artifacts: [playback-flow, art-playback-sequence]
+
+  - id: app-to-oca
+    name: Fetch cached video
+    from: member-app
+    to: oca
+    interaction: sync
+    style: request-response
+    protocol: HTTPS
+    confidence: documented
+    description: Client applications fetch encoded video files directly from selected appliances using HTTP or HTTPS range requests and adapt stream quality to network conditions.
+    sources: [src-open-connect-overview, src-gutarin-keynote]
+    artifacts: [art-playback-sequence]
+
+  - id: oca-to-cache-control
+    name: Report appliance status
+    from: oca
+    to: cache-control-service
+    interaction: async
+    style: event
+    protocol: HTTPS
+    confidence: documented
+    description: Appliances periodically report health metrics, BGP routes learned from network peers and information about the files stored locally.
+    sources: [src-open-connect-overview]
+    artifacts: [art-playback-sequence]
+
+  - id: cache-control-to-oca
+    name: Direct content fill
+    from: cache-control-service
+    to: oca
+    interaction: async
+    style: command
+    protocol: HTTPS
+    confidence: documented
+    description: The control plane determines appliance content placement and coordinates fill operations, generally during off-peak periods. Appliances may also obtain content from peer appliances. The original content source is not established in the supplied documents.
+    sources: [src-open-connect-overview, src-gutarin-keynote]
+
+  - id: oca-to-isp
+    name: BGP network peering
+    from: oca
+    to: isp-networks
+    interaction: async
+    style: event
+    protocol: BGP
+    confidence: documented
+    description: Appliances maintain BGP sessions with ISP peer routers or switches. Learned network routes are reported to the control plane and contribute to appliance steering decisions.
+    sources: [src-open-connect-overview, src-gutarin-keynote]
+
+  - id: isp-to-partner-portal
+    name: Monitor appliance performance
+    from: isp-networks
+    to: oc-partner-portal
+    interaction: sync
+    style: request-response
+    protocol: HTTPS
+    confidence: inferred
+    description: ISP partners access the Open Connect partner portal to monitor embedded appliance status and performance. The precise access protocol is not established.
+    sources: [src-open-connect-overview]
+
   - id: member-to-cassandra
-    name: Persist member data
+    name: Persist member information
     from: member-service
-    to: cassandra-cluster
+    to: cassandra
     interaction: sync
     style: request-response
     protocol: CQL
-    description: Stores profiles and plan data
-    sources: [cassandra-site]
+    confidence: inferred
+    description: Member account and profile information is persisted in Cassandra in the illustrative architecture.
+    sources: [netflix-tech-blog, cassandra-site]
     artifacts: [member-profile-schema]
-  - id: member-to-cache
-    name: Cache profiles
+
+  - id: member-to-evcache
+    name: Cache member profiles
     from: member-service
     to: evcache
     interaction: sync
     style: request-response
     protocol: Memcached
-    description: Reads through the cache to avoid hitting Cassandra on every request
+    confidence: inferred
+    description: Frequently accessed member profile data is cached to reduce repeated persistent-store reads.
     sources: [evcache-repo]
-  - id: catalog-to-cache
-    name: Cache titles
+
+  - id: catalog-to-evcache
+    name: Cache catalog metadata
     from: catalog-service
     to: evcache
     interaction: sync
     style: request-response
     protocol: Memcached
-    description: Serves hot catalog data from memory
+    confidence: inferred
+    description: Frequently accessed title metadata and catalog information are served through the distributed cache.
     sources: [evcache-repo]
+
   - id: recommendation-to-catalog
-    name: Title metadata
+    name: Retrieve title metadata
     from: recommendation-service
     to: catalog-service
     interaction: sync
     style: request-response
     protocol: gRPC
-    description: Enriches ranked titles with metadata and artwork
+    confidence: inferred
+    description: Recommendation results are enriched with catalog metadata and artwork before being returned to the client.
     sources: [netflix-tech-blog]
+
   - id: recommendation-to-cassandra
     name: Read viewing history
     from: recommendation-service
-    to: cassandra-cluster
+    to: cassandra
     interaction: sync
     style: request-response
     protocol: CQL
-    description: Reads viewing history used as ranking input
+    confidence: inferred
+    description: Viewing history provides input data for personalization and recommendation ranking.
     sources: [netflix-tech-blog]
     artifacts: [recommendation-flow]
-  - id: playback-to-member
-    name: Check entitlement
-    from: playback-service
-    to: member-service
+
+  - id: domain-to-eureka
+    name: Register and discover services
+    from: domain-microservices
+    to: eureka
     interaction: sync
     style: request-response
-    protocol: gRPC
-    description: Verifies the plan allows the requested quality and device count
-    sources: [netflix-tech-blog]
-  - id: playback-to-cdn
-    name: Select stream URLs
-    from: playback-service
-    to: open-connect
+    protocol: REST
+    confidence: documented
+    description: Microservices register their instances and use Eureka for discovery, load balancing and failover.
+    sources: [src-github-eureka]
+
+  - id: domain-to-kv-dal
+    name: Access operational data
+    from: domain-microservices
+    to: kv-dal
     interaction: sync
     style: request-response
-    protocol: HTTPS
-    description: Steers the device to the best Open Connect appliance and returns signed URLs
-    sources: [open-connect-site]
-    artifacts: [playback-flow]
-  - id: app-to-cdn
-    name: Stream video
-    from: member-app
-    to: open-connect
+    protocol: KV API
+    confidence: documented
+    description: Services access persistent and cached data through key-value namespaces rather than directly depending on underlying storage implementations.
+    sources: [src-infoq-data-offline-online, src-slideshare-data-abstraction]
+
+  - id: kv-dal-to-cassandra
+    name: Persistent data storage
+    from: kv-dal
+    to: cassandra
     interaction: sync
     style: request-response
-    protocol: HTTPS
-    description: Adaptive bitrate video segments are downloaded directly from the CDN
-    sources: [open-connect-site]
-  - id: app-to-events
-    name: Playback telemetry
+    protocol: CQL
+    confidence: documented
+    description: The key-value abstraction uses Cassandra clusters as durable backing stores for configured namespaces.
+    sources: [src-infoq-data-offline-online, src-slideshare-data-abstraction]
+
+  - id: kv-dal-to-evcache
+    name: Cached data access
+    from: kv-dal
+    to: evcache
+    interaction: sync
+    style: request-response
+    protocol: Memcached
+    confidence: documented
+    description: EVCache provides a low-latency caching backend for namespaces configured with a cache layer.
+    sources: [src-infoq-data-offline-online, src-slideshare-data-abstraction]
+
+  - id: kv-dal-to-dynamodb
+    name: DynamoDB persistence backend
+    from: kv-dal
+    to: dynamodb
+    interaction: sync
+    style: request-response
+    protocol: DynamoDB API
+    confidence: documented
+    description: DynamoDB is available as one of the managed storage engines behind the key-value abstraction.
+    sources: [src-slideshare-data-abstraction]
+
+  - id: domain-to-evcache
+    name: Direct distributed cache access
+    from: domain-microservices
+    to: evcache
+    interaction: sync
+    style: request-response
+    protocol: Memcached
+    confidence: documented
+    description: Services can use the EVCache client library directly for low-latency cache operations, including get, set and touch.
+    sources: [src-evcache-intro, src-evcache-wiki]
+
+  - id: evcache-to-eureka
+    name: Discover cache servers
+    from: evcache
+    to: eureka
+    interaction: sync
+    style: request-response
+    protocol: REST
+    confidence: documented
+    description: EVCache clients obtain server lists through Eureka and update their configuration when cache instances are added or removed.
+    sources: [src-evcache-wiki, src-github-eureka]
+
+  - id: app-to-viewing-events
+    name: Publish viewing telemetry
     from: member-app
     to: viewing-events
     interaction: async
     style: event
     protocol: Kafka
-    description: Devices report playback and UI events
-    sources: [keystone-blog]
+    confidence: documented
+    description: Client devices publish playback and UI activity events for downstream telemetry and analytical processing.
+    sources: [keystone-blog, kafka-site]
     artifacts: [viewing-event-asyncapi]
-  - id: events-to-keystone
-    name: Process events
+
+  - id: viewing-events-to-keystone
+    name: Process viewing events
     from: viewing-events
     to: keystone-pipeline
     interaction: async
     style: event
     protocol: Kafka
-    description: Stream processing filters, enriches and routes events
-    sources: [keystone-blog]
-  - id: keystone-to-lake
-    name: Land events
+    confidence: inferred
+    description: Viewing events enter the Keystone processing ecosystem for routing and downstream analytical use. The exact relationship between the illustrative viewing.events channel and the historical fronting Kafka topology is not established.
+    sources: [keystone-blog, src-infoq-keystone-2016]
+
+  - id: domain-to-fronting-kafka
+    name: Publish application events
+    from: domain-microservices
+    to: fronting-kafka
+    interaction: async
+    style: event
+    protocol: Kafka
+    confidence: documented
+    description: Domain services publish business and operational events to Keystone's primary Kafka ingestion layer. Delivery is best-effort to prevent event pipeline failures from disrupting producer applications.
+    sources: [src-infoq-keystone-2016, src-slideshare-keystone, src-infoq-keystone-2018]
+
+  - id: fronting-kafka-to-keystone-routing
+    name: Consume and route events
+    from: fronting-kafka
+    to: keystone-pipeline
+    interaction: async
+    style: stream
+    protocol: Kafka
+    confidence: documented
+    description: Keystone routing jobs consume fronting Kafka topics and deliver events to configured downstream sinks.
+    sources: [src-infoq-keystone-2016, src-slideshare-keystone]
+
+  - id: fronting-kafka-to-spaas
+    name: Execute custom stream processing
+    from: fronting-kafka
+    to: keystone-spaas
+    interaction: async
+    style: stream
+    protocol: Kafka
+    confidence: documented
+    description: Custom Flink jobs consume Kafka event streams using managed connectors and independently process application data.
+    sources: [src-infoq-keystone-2018]
+
+  - id: keystone-to-consumer-kafka
+    name: Deliver events to secondary Kafka
     from: keystone-pipeline
-    to: data-lake
+    to: consumer-kafka
+    interaction: async
+    style: stream
+    protocol: Kafka
+    confidence: documented
+    description: Keystone routing jobs deliver selected events to secondary Kafka clusters for downstream consumers.
+    sources: [src-infoq-keystone-2016, src-slideshare-keystone]
+
+  - id: keystone-to-elasticsearch
+    name: Deliver analytical events
+    from: keystone-pipeline
+    to: elasticsearch
+    interaction: async
+    style: stream
+    protocol: Elasticsearch
+    confidence: documented
+    description: Processed events are delivered to Elasticsearch clusters for near-real-time search and analysis. Separate routing jobs provide sink-level isolation.
+    sources: [src-infoq-keystone-2016]
+
+  - id: keystone-to-s3
+    name: Store events for batch analytics
+    from: keystone-pipeline
+    to: s3-batch-sink
     interaction: async
     style: batch
     protocol: S3
-    description: Writes batches of processed events for analytics and ML training
-    sources: [keystone-blog]
+    confidence: documented
+    description: Keystone persists processed event data in S3 for downstream batch analytics and EMR workloads.
+    sources: [src-infoq-keystone-2016, keystone-blog]
+
   - id: keystone-to-cassandra
-    name: Update history
+    name: Update viewing history
     from: keystone-pipeline
-    to: cassandra-cluster
+    to: cassandra
     interaction: async
+    style: event
     protocol: CQL
-    description: Updates viewing history from processed events
-    sources: [keystone-blog]
-  - id: conductor-to-queue
-    name: Schedule encodes
+    confidence: inferred
+    description: Processed viewing events can update operational viewing-history data. This integration is described in the illustrative first architecture but is not independently established in the historical Keystone sources.
+    sources: [keystone-blog, netflix-tech-blog]
+
+  - id: zuul-to-atlas
+    name: Publish gateway metrics
+    from: zuul
+    to: atlas
+    interaction: async
+    style: event
+    protocol: Unspecified
+    confidence: documented
+    description: Zuul publishes edge traffic metrics covering backend services, domains and clients to Atlas for operational dashboards and alerting.
+    sources: [src-infoq-edge-evolution, src-atlas-docs]
+
+  - id: zuul-to-mantis
+    name: Stream sampled requests and errors
+    from: zuul
+    to: mantis
+    interaction: async
+    style: stream
+    protocol: Unspecified
+    confidence: documented
+    description: Zuul streams sampled requests and responses matching configured debugging filters to Mantis. Gateway errors are also processed for backend error-rate monitoring and alerting.
+    sources: [src-infoq-edge-evolution, src-infoq-mantis, src-mantis-use-cases]
+
+  - id: raven-to-mantis
+    name: Configure request debugging filters
+    from: raven
+    to: mantis
+    interaction: sync
+    style: command
+    protocol: Unspecified
+    confidence: documented
+    description: Engineers configure request filters through Raven. Matching events become subscriptions consumed by Mantis processing jobs.
+    sources: [src-infoq-edge-evolution, src-mantis-use-cases]
+
+  - id: spinnaker-to-titus-gateway
+    name: Deploy container workloads
+    from: spinnaker
+    to: titus-gateway
+    interaction: sync
+    style: command
+    protocol: REST/gRPC
+    confidence: documented
+    description: Spinnaker deployment pipelines submit container workloads to the Titus platform. The specific gateway API used by these integrations is not fully established.
+    sources: [src-titus-overview, src-infoq-titus]
+
+  - id: titus-gateway-to-master
+    name: Submit scheduling request
+    from: titus-gateway
+    to: titus-master
+    interaction: sync
+    style: command
+    protocol: Unspecified
+    confidence: documented
+    description: The gateway validates job specifications and submits scheduling requests to the elected Titus master.
+    sources: [src-titus-overview]
+
+  - id: titus-master-to-agent
+    name: Schedule container tasks
+    from: titus-master
+    to: titus-agent
+    interaction: async
+    style: command
+    protocol: Apache Mesos
+    confidence: documented
+    description: The master schedules tasks onto available agents, which launch and monitor the corresponding containers.
+    sources: [src-titus-overview]
+
+  - id: titus-master-to-cassandra
+    name: Persist scheduler state
+    from: titus-master
+    to: cassandra
+    interaction: sync
+    style: request-response
+    protocol: Cassandra
+    confidence: documented
+    description: The open-source Titus architecture uses Cassandra to persist scheduler state.
+    sources: [src-titus-overview]
+
+  - id: conductor-to-encode-queue
+    name: Schedule encoding jobs
     from: conductor
     to: encode-job-queue
     interaction: async
+    style: command
     protocol: SQS
-    description: Workflow tasks enqueue encoding jobs
-    sources: [conductor-repo]
-  - id: queue-to-encoding
-    name: Consume encode jobs
+    confidence: inferred
+    description: The illustrative architecture uses workflow orchestration to submit encoding jobs to a point-to-point queue. This specific Conductor-to-SQS integration is not established by the supplied public sources.
+    sources: [conductor-repo, netflix-tech-blog]
+
+  - id: encode-queue-to-encoding
+    name: Consume encoding jobs
     from: encode-job-queue
-    to: encoding-pipeline
+    to: cosmos-stratum
     interaction: async
+    style: command
     protocol: SQS
-    description: Workers pull one job at a time
-    sources: [netflix-tech-blog]
-  - id: encoding-to-cdn
-    name: Publish encodes
-    from: encoding-pipeline
+    confidence: inferred
+    description: Encoding workers consume queued jobs and execute media-processing workloads. The first architecture describes a separate encoding pipeline, while the public Cosmos sources describe asynchronous serverless execution; their equivalence is not established.
+    sources: [netflix-tech-blog, src-infoq-cosmos-vq]
+
+  - id: encoding-to-open-connect
+    name: Publish encoded content
+    from: cosmos-stratum
     to: open-connect
     interaction: async
     style: batch
     protocol: HTTPS
-    description: Pushes encoded files to the CDN fill process
-    sources: [open-connect-site]
+    confidence: inferred
+    description: The illustrative architecture describes encoded media being published to the CDN. The exact integration between Cosmos Stratum and Open Connect fill operations is not established in the supplied sources.
+    sources: [open-connect-site, src-infoq-cosmos-vq]
+
+  - id: optimus-to-timestone
+    name: Enqueue media workflow request
+    from: cosmos-optimus
+    to: timestone
+    interaction: async
+    style: command
+    protocol: Timestone
+    confidence: documented
+    description: The Cosmos API layer submits asynchronous workflow requests through the messaging mechanism.
+    sources: [src-infoq-cosmos-vq, src-habr-timestone]
+
+  - id: timestone-to-plato
+    name: Deliver request to workflow layer
+    from: timestone
+    to: cosmos-plato
+    interaction: async
+    style: command
+    protocol: Timestone
+    confidence: documented
+    description: Plato receives workflow requests and orchestrates the corresponding media-processing business rules.
+    sources: [src-infoq-cosmos-vq, src-temporal-plato]
+
+  - id: plato-to-timestone
+    name: Enqueue media function invocation
+    from: cosmos-plato
+    to: timestone
+    interaction: async
+    style: command
+    protocol: Timestone
+    confidence: documented
+    description: Plato submits function execution requests through asynchronous messaging to provide durable communication between workflow and compute layers.
+    sources: [src-temporal-plato, src-habr-timestone]
+
+  - id: timestone-to-stratum
+    name: Execute serverless media functions
+    from: timestone
+    to: cosmos-stratum
+    interaction: async
+    style: command
+    protocol: Timestone
+    confidence: documented
+    description: Stratum consumes queued function requests and executes stateless media-processing functions in scalable containerized execution environments.
+    sources: [src-register-cosmos, src-infoq-cosmos-vq]
+
+  - id: reloaded-to-optimus
+    name: Bridge legacy media requests
+    from: reloaded
+    to: cosmos-optimus
+    interaction: async
+    style: command
+    protocol: Unspecified
+    confidence: inferred
+    description: Bridge workflows route selected legacy video-quality processing requests from Reloaded into Cosmos as part of the incremental migration.
+    sources: [src-register-cosmos, src-infoq-cosmos-vq]
+
+  - id: maestro-to-events
+    name: Publish workflow events
+    from: maestro
+    to: maestro-events-topic
+    interaction: async
+    style: event
+    protocol: AWS SNS
+    confidence: verified
+    description: Maestro publishes workflow and step-status events to an SNS topic for asynchronous downstream consumers.
+    sources: [src-github-maestro]
+    artifacts: [art-maestro-readme]
+
+  - id: events-to-maestro-extensions
+    name: Consume workflow events
+    from: maestro-events-topic
+    to: maestro-extensions
+    interaction: async
+    style: event
+    protocol: AWS SQS
+    confidence: verified
+    description: An SQS queue subscribed to the SNS topic delivers Maestro events to the extensions service, which maintains additional workflow views.
+    sources: [src-github-maestro]
+    artifacts: [art-maestro-readme]
+
+  - id: platform-to-aws
+    name: Platform hosting infrastructure
+    from: runtime-platform
+    to: aws
+    interaction: sync
+    style: request-response
+    protocol: AWS APIs
+    confidence: documented
+    description: Netflix's runtime and delivery infrastructure uses AWS compute and associated cloud services. This is a container-level relationship representing hosting rather than a single application API call.
+    sources: [netflix-tech-blog, src-titus-overview]
+
   - id: member-to-payment
-    name: Charge subscription
+    name: Subscription billing
     from: member-service
     to: payment-provider
     interaction: sync
     style: request-response
     protocol: HTTPS
-    description: Bills members at renewal
+    confidence: inferred
+    description: The illustrative architecture represents member subscription billing and recurring renewal charges through third-party payment providers. Specific provider integrations and service boundaries are not confirmed.
     sources: [netflix-tech-blog]
     artifacts: [billing-notes]
-  - id: platform-to-aws
-    name: Runs on
-    from: platform-services
-    to: aws
-    interaction: sync
-    style: request-response
-    protocol: AWS APIs
-    description: Container-level connection; platform services are hosted on AWS
-    sources: [netflix-tech-blog]
-  - id: member-experience-to-platform
-    name: Uses platform services
-    from: member-experience
-    to: platform-services
-    interaction: sync
-    style: request-response
-    protocol: REST
-    description: Container-level connection for discovery, caching and telemetry; drawn even when Member Experience is expanded
-    sources: [eureka-repo, atlas-repo]
-    metadata:
-      note: summarizes many service-to-platform calls
 
 flows:
-  - id: play-title
-    confidence: documented
-    name: Play a title
-    description: A member starts playback and the video is streamed from the CDN
+  - id: flow-browse-titles
+    name: Browse and Discover Titles
+    confidence: inferred
+    description: Member opens the application and retrieves personalized title recommendations and associated catalog information.
     steps:
+      - connection: member-to-client-app
+        name: Member opens Netflix application
       - connection: app-to-zuul
-        name: App calls the gateway
-      - connection: zuul-to-playback
-        name: Gateway routes to playback
-      - connection: playback-to-member
-        name: Playback checks the member's plan
-      - connection: playback-to-cdn
-        name: Playback selects a CDN server
-      - connection: app-to-cdn
-        name: App streams video from the CDN
-  - id: viewing-telemetry
-    confidence: verified
-    name: Viewing telemetry
-    description: Playback events are collected for analytics
-    steps:
-      - connection: app-to-events
-        name: App sends playback events
-      - connection: events-to-keystone
-        name: Events are processed by Keystone
-      - connection: keystone-to-lake
-        name: Processed events are stored in the data lake
-  - id: browse-titles
-    confidence: documented
-    name: Browse titles
-    description: A member opens the app and sees recommended titles
-    steps:
-      - connection: app-to-zuul
-        name: App calls the gateway
+        name: Client sends browse request to gateway
       - connection: zuul-to-recommendation
-        name: Gateway asks for recommendations
+        name: Gateway requests personalized recommendations
+      - connection: recommendation-to-cassandra
+        name: Recommendation service retrieves viewing history
       - connection: recommendation-to-catalog
-        name: Recommendations are matched to catalog titles
-      - connection: catalog-to-cache
-        name: Catalog metadata is read from cache
+        name: Recommendation results are enriched with catalog metadata
+      - connection: catalog-to-evcache
+        name: Catalog retrieves frequently accessed metadata from cache
+
+  - id: flow-edge-graph-request
+    name: Edge and Federated GraphQL Request
+    confidence: inferred
+    description: A client request is resolved through geographic DNS, routed through the edge network and processed by the federated GraphQL platform. The Zuul-to-GraphQL gateway hop is inferred from the coexistence of these capabilities.
+    steps:
+      - connection: app-to-ultradns
+        name: Client resolves API hostname
+      - connection: app-to-edge-pop
+        name: Client connects to nearby edge PoP
+      - connection: edge-pop-to-zuul
+        name: PoP forwards request over private backbone
+      - connection: zuul-to-federated-gateway
+        name: Gateway forwards GraphQL request
+      - connection: federated-to-registry
+        name: Federated gateway retrieves schema mappings
+      - connection: federated-to-dgs
+        name: Gateway distributes subqueries to Domain Graph Services
+      - connection: dgs-to-domain-services
+        name: Domain Graph Services retrieve business data
+
+  - id: flow-play-title
+    name: Play a Title
+    confidence: documented
+    description: A member requests playback, Netflix authorizes the session, selects suitable Open Connect appliances and returns stream URLs. Video segments are then downloaded directly from the CDN.
+    steps:
+      - connection: member-to-client-app
+        name: Member opens the client application
+      - connection: app-to-zuul
+        name: Client sends playback request
+      - connection: zuul-to-playback
+        name: Gateway routes playback request
+      - connection: playback-to-member
+        name: Playback validates subscription entitlement
+      - connection: playback-to-steering
+        name: Playback requests appliance selection
+      - connection: steering-to-cache-control
+        name: Steering evaluates appliance state and availability
+      - connection: playback-to-open-connect
+        name: Playback obtains delivery endpoints
+      - connection: app-to-open-connect
+        name: Client streams video segments directly from CDN
+
+  - id: flow-open-connect-fill
+    name: Open Connect Status Reporting and Content Fill
+    confidence: documented
+    description: Open Connect appliances report operational status and content inventories to the control plane, which determines content placement and coordinates appliance fill operations.
+    steps:
+      - connection: oca-to-isp
+        name: Appliance maintains network peering
+      - connection: oca-to-cache-control
+        name: Appliance reports health, routes and inventory
+      - connection: steering-to-cache-control
+        name: Steering reads appliance state
+      - connection: cache-control-to-oca
+        name: Control plane coordinates content fill
+
+  - id: flow-viewing-telemetry
+    name: Viewing Telemetry and Analytics
+    confidence: documented
+    description: Client and application events enter the event-processing platform, are routed to analytical sinks and become available for downstream analytics and machine-learning workloads.
+    steps:
+      - connection: app-to-viewing-events
+        name: Client publishes playback events
+      - connection: viewing-events-to-keystone
+        name: Viewing events enter Keystone processing
+      - connection: domain-to-fronting-kafka
+        name: Application services publish additional events
+      - connection: fronting-kafka-to-keystone-routing
+        name: Keystone routing jobs consume events
+      - connection: keystone-to-s3
+        name: Processed events are stored for batch analytics
+      - connection: keystone-to-elasticsearch
+        name: Events are delivered to Elasticsearch
+      - connection: keystone-to-consumer-kafka
+        name: Events are made available to downstream consumers
+
+  - id: flow-service-data-access
+    name: Service Data Access Through KV Abstraction
+    confidence: documented
+    description: Domain services access operational data through a key-value abstraction that separates application logic from underlying persistence and caching engines.
+    steps:
+      - connection: domain-to-kv-dal
+        name: Service requests data through KV abstraction
+      - connection: kv-dal-to-evcache
+        name: Cached data is accessed
+      - connection: kv-dal-to-cassandra
+        name: Persistent data is read or written
+      - connection: kv-dal-to-dynamodb
+        name: Alternative DynamoDB backend is accessed
+
+  - id: flow-container-deployment
+    name: Container Deployment on Titus
+    confidence: documented
+    description: Spinnaker deployment pipelines submit container workloads to Titus, where the gateway validates jobs and the master schedules them onto available agents.
+    steps:
+      - connection: spinnaker-to-titus-gateway
+        name: Deployment pipeline submits container job
+      - connection: titus-gateway-to-master
+        name: Gateway submits job to elected master
+      - connection: titus-master-to-agent
+        name: Master schedules work onto agents
+      - connection: titus-master-to-cassandra
+        name: Scheduler state is persisted
+
+  - id: flow-edge-observability
+    name: Edge Metrics and Request Debugging
+    confidence: documented
+    description: Edge traffic metrics are reported to Atlas while sampled requests and errors are streamed to Mantis for operational monitoring and debugging.
+    steps:
+      - connection: zuul-to-atlas
+        name: Gateway publishes operational metrics
+      - connection: raven-to-mantis
+        name: Engineer configures request debugging filters
+      - connection: zuul-to-mantis
+        name: Matching requests and errors are streamed
+
+  - id: flow-cosmos-media-workflow
+    name: Cosmos Media Processing Workflow
+    confidence: documented
+    description: Cosmos receives media-processing requests, orchestrates durable workflows through Plato and executes stateless processing functions through Stratum using asynchronous messaging.
+    steps:
+      - connection: optimus-to-timestone
+        name: API layer submits workflow request
+      - connection: timestone-to-plato
+        name: Workflow layer consumes request
+      - connection: plato-to-timestone
+        name: Plato submits function invocations
+      - connection: timestone-to-stratum
+        name: Stratum executes processing functions
+
+  - id: flow-legacy-media-migration
+    name: Reloaded to Cosmos Migration
+    confidence: documented
+    description: The legacy Reloaded media platform incrementally delegates selected video-quality processing workloads to Cosmos through bridge workflows.
+    steps:
+      - connection: reloaded-to-optimus
+        name: Legacy workflow forwards selected requests
+      - connection: optimus-to-timestone
+        name: Cosmos accepts processing request
+      - connection: timestone-to-plato
+        name: Cosmos orchestrates media workflow
+      - connection: timestone-to-stratum
+        name: Media-processing functions execute
+
+  - id: flow-maestro-events
+    name: Maestro Event Propagation
+    confidence: verified
+    description: Maestro publishes workflow status events through SNS and delivers them asynchronously to extensions through an SQS subscription.
+    steps:
+      - connection: maestro-to-events
+        name: Maestro publishes workflow events
+      - connection: events-to-maestro-extensions
+        name: Extensions consume events through SQS
+
+  - id: flow-subscription-billing
+    name: Subscription Billing
+    confidence: inferred
+    description: Member subscription renewal and billing are represented as an interaction between the member management capability and external payment processors.
+    steps:
+      - connection: member-to-payment
+        name: Member service requests subscription payment
 
 sources:
   - id: netflix-tech-blog
     type: url
     title: Netflix TechBlog
     uri: https://netflixtechblog.com
-    description: Official engineering blog with architecture write-ups
+
   - id: open-connect-site
     type: url
     title: Netflix Open Connect
     uri: https://openconnect.netflix.com
-    description: Overview of Netflix's CDN
+
   - id: keystone-blog
     type: url
     title: Keystone Real-time Stream Processing Platform
     uri: https://netflixtechblog.com/keystone-real-time-stream-processing-platform-a3ee651812a
-    description: Blog post describing the event pipeline
+
   - id: kafka-site
     type: url
     title: Apache Kafka
     uri: https://kafka.apache.org
+
   - id: cassandra-site
     type: url
     title: Apache Cassandra
     uri: https://cassandra.apache.org
+
   - id: zuul-repo
     type: github
-    title: Netflix/zuul
+    title: Netflix Zuul Repository
     uri: https://github.com/Netflix/zuul
+
   - id: eureka-repo
     type: github
-    title: Netflix/eureka
+    title: Netflix Eureka Repository
     uri: https://github.com/Netflix/eureka
+
   - id: evcache-repo
     type: github
-    title: Netflix/EVCache
+    title: Netflix EVCache Repository
     uri: https://github.com/Netflix/EVCache
+
   - id: conductor-repo
     type: github
-    title: Netflix/conductor
+    title: Netflix Conductor Repository
     uri: https://github.com/Netflix/conductor
+
   - id: hystrix-repo
     type: github
-    title: Netflix/Hystrix
+    title: Netflix Hystrix Repository
     uri: https://github.com/Netflix/Hystrix
+
   - id: atlas-repo
     type: github
-    title: Netflix/atlas
+    title: Netflix Atlas Repository
     uri: https://github.com/Netflix/atlas
+
+  - id: src-open-connect-overview
+    type: document
+    title: Open Connect Overview (Netflix)
+    uri: https://openconnect.netflix.com/Open-Connect-Overview.pdf
+
+  - id: src-gutarin-keynote
+    type: document
+    title: Scaling Internet TV Content Delivery (Alex Gutarin, Netflix, 2016)
+    uri: https://cspages.ucalgary.ca/~cwill/CPSC641/archive/Jan2020/slides/netflix/Gutarin-Keynote-Talk.pdf
+
+  - id: src-infoq-open-connect-ops
+    type: url
+    title: Managing Global CDN Operations at Netflix
+    uri: https://www.infoq.com/news/2019/09/global-cdn-netflix
+
+  - id: src-infoq-edge-evolution
+    type: document
+    title: Evolution of Edge at Netflix
+    uri: https://www.infoq.com/presentations/netflix-edge-gateway/
+
+  - id: src-github-zuul
+    type: github
+    title: Netflix Zuul Repository
+    uri: https://github.com/Netflix/zuul
+
+  - id: src-zuul-springone-slides
+    type: document
+    title: Our Gateway (Zuul) at Netflix
+    uri: https://www.slideshare.net/MikeyCohen1/zuul-netflix-springone-platform
+
+  - id: src-infoq-federated-graphql
+    type: url
+    title: Evolving the Federated GraphQL Platform at Netflix
+    uri: https://www.infoq.com/articles/federated-GraphQL-platform-Netflix
+
+  - id: src-infoq-scaling-graphql
+    type: document
+    title: Scaling GraphQL with Federation at Netflix
+    uri: https://www.infoq.com/presentations/netflix-scaling-graphql
+
+  - id: src-github-dgs-framework
+    type: github
+    title: Netflix DGS Framework Repository
+    uri: https://github.com/Netflix/dgs-framework
+
+  - id: src-github-eureka
+    type: github
+    title: Netflix Eureka Repository
+    uri: https://github.com/Netflix/eureka
+
+  - id: src-titus-overview
+    type: url
+    title: Titus Architectural Overview
+    uri: https://netflix.github.io/titus/overview
+
+  - id: src-github-titus-control-plane
+    type: github
+    title: Netflix Titus Control Plane Repository (Archived)
+    uri: https://github.com/Netflix/titus-control-plane
+
+  - id: src-infoq-titus
+    type: url
+    title: Netflix Open Sources Its Container Management Platform Titus
+    uri: https://www.infoq.com/news/2018/04/titus-container-platform
+
+  - id: src-spinnaker-io
+    type: url
+    title: Spinnaker Project
+    uri: https://spinnaker.io/
+
+  - id: src-github-conductor
+    type: github
+    title: Netflix Conductor Repository (Archived)
+    uri: https://github.com/Netflix/Conductor
+
+  - id: src-github-conductor-oss
+    type: github
+    title: Conductor OSS Organization
+    uri: https://github.com/conductor-oss
+
+  - id: src-github-maestro
+    type: github
+    title: Netflix Maestro Repository
+    uri: https://github.com/Netflix/maestro
+
+  - id: src-evcache-intro
+    type: url
+    title: EVCache Introduction
+    uri: https://netflix.github.io/EVCache/introduction
+
+  - id: src-evcache-wiki
+    type: github
+    title: EVCache Wiki Overview
+    uri: https://github.com/Netflix/EVCache/wiki/Overview
+
+  - id: src-infoq-data-offline-online
+    type: document
+    title: Netflix Data Platform and Abstractions
+    uri: https://infoq.com/presentations/netflix-data-offline-online/
+
+  - id: src-slideshare-data-abstraction
+    type: document
+    title: How Netflix Uses Data Abstraction to Operate Services at Scale
+    uri: https://www.slideshare.net/slideshow/how-netflix-uses-data-abstraction-to-operate-services-at-scale/267090377
+
+  - id: src-infoq-keystone-2018
+    type: url
+    title: Netflix Keystone Real-Time Stream Processing Platform
+    uri: https://www.infoq.com/news/2018/09/Netflix-Keystone-Real-Time-Proc
+
+  - id: src-infoq-keystone-2016
+    type: url
+    title: Netflix Details Evolution of Keystone Data Pipeline
+    uri: https://www.infoq.com/news/2016/03/netflix-keystone-data-pipeline
+
+  - id: src-slideshare-keystone
+    type: document
+    title: Netflix Keystone Cloud Scale Event Processing Pipeline
+    uri: https://www.slideshare.net/slideshow/netflix-keystonecloud-scale-event-processing-pipeline/65974988
+
+  - id: src-mantis-docs
+    type: url
+    title: Mantis Documentation
+    uri: https://netflix.github.io/mantis
+
+  - id: src-mantis-use-cases
+    type: url
+    title: Mantis Use Cases
+    uri: https://netflix.github.io/mantis/getting-started/use-cases
+
+  - id: src-github-mantis
+    type: github
+    title: Netflix Mantis Repository
+    uri: https://github.com/Netflix/mantis
+
+  - id: src-infoq-mantis
+    type: url
+    title: Operational Data Stream and Batch Processing at Netflix with Mantis
+    uri: https://www.infoq.com/news/2016/04/netflix-mantis-streaming-ops
+
+  - id: src-atlas-docs
+    type: url
+    title: Atlas Documentation Overview
+    uri: https://netflix.github.io/atlas-docs/overview
+
+  - id: src-github-atlas
+    type: github
+    title: Netflix Atlas Repository
+    uri: https://github.com/Netflix/atlas
+
+  - id: src-register-cosmos
+    type: url
+    title: Netflix Reveals Migration to Microservices, Asynchronous Workflows and Serverless Functions
+    uri: https://www.theregister.com/2021/03/02/netflix_cosmos_serverless_microservices/
+
+  - id: src-infoq-cosmos-vq
+    type: url
+    title: Netflix Video Quality at Scale with Cosmos
+    uri: https://www.infoq.com/news/2022/01/netflix-cosmos-video-quality/
+
+  - id: src-temporal-plato
+    type: url
+    title: Durable Large-scale Media Workflows, Netflix's Plato Platform
+    uri: https://temporal.io/resources/on-demand/netflix-plato-durable-workflows
+
+  - id: src-habr-timestone
+    type: url
+    title: Netflix Video Encoding Pipeline Modernisation (Translated Article)
+    uri: https://habr.com/ru/articles/810903
 
 artifacts:
   - id: platform-overview
     type: markdown
     format: markdown
-    title: Platform overview
-    description: Short reading guide for the demo
+    title: Netflix Platform Overview
     content: |
       # Netflix platform (illustrative)
 
-      * **Control plane** runs on AWS microservices behind Zuul.
-      * **Data plane** (video bytes) is served by Open Connect.
-      * Open the *Playback flow* artifact to see how the two meet.
+      - Control plane: AWS-hosted application services, edge gateways, playback, steering, telemetry and supporting infrastructure.
+      - Data plane: Open Connect appliances serving video bytes directly to clients.
+      - Media processing: Cosmos and related asynchronous processing capabilities.
+      - Data platform: Keystone, Kafka, online data stores and analytical sinks.
+      - Shared capabilities: Eureka, Titus, Spinnaker, Atlas and workflow orchestration.
+
+      Playback is the point where the control plane selects delivery infrastructure and the data plane serves the actual media.
+
   - id: playback-flow
     type: mermaid
     format: mermaid
-    title: Playback flow
+    title: Playback Flow
     content: |
       sequenceDiagram
         participant App as Client App
         participant Z as Zuul
         participant P as Playback Service
         participant M as Member Service
-        participant C as Open Connect
+        participant S as Steering Service
+        participant CC as Cache Control
+        participant O as Open Connect
         App->>Z: Play title
-        Z->>P: Authorize playback
+        Z->>P: Request playback
         P->>M: Check entitlement
-        M-->>P: Allowed
+        M-->>P: Entitlement result
+        P->>S: Request appliance selection
+        S->>CC: Read appliance state
+        CC-->>S: Health and file availability
+        S-->>P: Appliance URLs
         P-->>App: Manifest with CDN URLs
-        App->>C: Fetch video segments
+        App->>O: Fetch video segments
+
   - id: recommendation-flow
     type: mermaid
     format: mermaid
-    title: Recommendation flow
+    title: Recommendation Flow
     content: |
       flowchart TD
         A[Viewing history] --> B[Feature extraction]
         B --> C[Ranking model]
         C --> D[Personalized rows]
+        D --> E[Catalog metadata enrichment]
+        E --> F[Client application]
+
   - id: gateway-openapi
     type: openapi
     format: yaml
-    title: Gateway API
+    title: Illustrative Gateway API
     content: |
       openapi: 3.1.0
       info:
@@ -657,10 +1862,11 @@ artifacts:
         /playback/{id}/manifest:
           post:
             summary: Request a playback manifest
+
   - id: viewing-event-asyncapi
     type: asyncapi
     format: yaml
-    title: Viewing event channel
+    title: Viewing Event Channel
     content: |
       asyncapi: 2.6.0
       info:
@@ -673,42 +1879,107 @@ artifacts:
               payload:
                 type: object
                 properties:
-                  memberId: { type: string }
-                  titleId: { type: string }
-                  position: { type: integer }
+                  memberId:
+                    type: string
+                  titleId:
+                    type: string
+                  position:
+                    type: integer
+
   - id: member-profile-schema
     type: json-schema
     format: json
-    title: Member profile schema
+    title: Member Profile Schema
     content: |
       {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
         "required": ["memberId"],
         "properties": {
-          "memberId": { "type": "string" },
-          "plan": { "type": "string" },
-          "profiles": { "type": "array", "items": { "type": "string" } }
+          "memberId": {
+            "type": "string"
+          },
+          "plan": {
+            "type": "string"
+          },
+          "profiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
         }
       }
+
   - id: auth-token-schema
     type: json-schema
     format: json
-    title: Auth token schema
+    title: Authentication Token Schema
     uri: ./schemas/auth-token.json
+
   - id: playback-proto
     type: protobuf
     format: plaintext
-    title: Playback service contract
+    title: Playback Service Contract
     content: |
       syntax = "proto3";
       service Playback {
         rpc GetManifest (ManifestRequest) returns (ManifestReply);
       }
-      message ManifestRequest { string title_id = 1; string device_id = 2; }
-      message ManifestReply { repeated string stream_urls = 1; }
+      message ManifestRequest {
+        string title_id = 1;
+        string device_id = 2;
+      }
+      message ManifestReply {
+        repeated string stream_urls = 1;
+      }
+
   - id: billing-notes
     type: markdown
     format: markdown
-    title: Billing notes
+    title: Subscription Billing Notes
     uri: ./documents/billing-notes.md
+
+  - id: art-playback-sequence
+    type: mermaid
+    format: mermaid
+    title: Open Connect Playback and Steering Sequence
+    content: |
+      sequenceDiagram
+        participant OCA as Open Connect Appliance
+        participant CC as Cache Control
+        participant C as Client App
+        participant PB as Playback Services
+        participant ST as Steering Service
+        OCA->>CC: Report health, routes and stored files
+        C->>PB: Request playback
+        PB->>PB: Check authorization and licensing
+        PB->>ST: Request appliance selection
+        ST->>CC: Read health, routes and file availability
+        ST-->>PB: Appliance URLs
+        PB-->>C: Manifest with appliance URLs
+        C->>OCA: HTTP GET with range requests
+
+  - id: art-open-connect-overview-pdf
+    type: pdf
+    format: plaintext
+    title: Netflix Open Connect Overview
+    uri: https://openconnect.netflix.com/Open-Connect-Overview.pdf
+
+  - id: art-maestro-readme
+    type: markdown
+    format: markdown
+    title: Maestro README and SNS/SQS Event Architecture
+    uri: https://raw.githubusercontent.com/Netflix/maestro/main/README.md
+
+  - id: atlas-overview
+    type: markdown
+    format: markdown
+    title: Atlas Metrics Overview
+    uri: https://netflix.github.io/atlas-docs/overview
+
+  - id: art-atlas-overview
+    type: markdown
+    format: markdown
+    title: Atlas Overview and History
+    uri: https://raw.githubusercontent.com/Netflix/atlas-docs/master/docs/overview.md

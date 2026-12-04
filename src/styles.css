@@ -111,20 +111,10 @@ button.primary {
   padding: 8px 14px;
   background: var(--panel);
   border-bottom: 1px solid var(--border);
-  flex-wrap: wrap;
-}
-.toolbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  min-width: 0;
-  margin-left: auto;
 }
 .app-title {
-  min-width: 0;
-  max-width: 280px;
+  flex: 1 1 auto;
+  min-width: 200px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -182,7 +172,11 @@ background-size: 14px 14px;
   z-index: 50;
   top: 100%;
   left: 0;
-  width: 360px;
+  width: 520px;
+  max-width: 90vw;
+  max-height: 60vh;
+  overflow-y: auto;
+  box-sizing: border-box;
   margin: 4px 0 0;
   padding: 4px;
   list-style: none;
@@ -193,17 +187,30 @@ background-size: 14px 14px;
 }
 .search-results li {
   padding: 6px 8px;
+  min-width: 0;
+  overflow: hidden;
 }
 .search-results button {
   width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  min-width: 0;
+  display: block;
   border: none;
   text-align: left;
+  overflow: hidden;
+}
+.search-results button .kind {
+  display: inline-block;
+  margin-right: 8px;
+}
+.search-results button > span:not(.kind),
+.search-results button code {
+  overflow-wrap: anywhere;
+}
+.search-results button .search-sep {
+  color: var(--muted);
+  margin: 0 4px;
 }
 .search-results button code {
-  margin-left: auto;
   color: var(--muted);
   font-size: 12px;
 }

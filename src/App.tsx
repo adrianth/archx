@@ -209,7 +209,7 @@ export default function App() {
         }}
       >
         <header className="toolbar">
-          <strong className="app-title" title={loaded?.fileName}>
+          <strong className="app-title" title={arch?.document?.description ?? loaded?.fileName}>
             {title}
           </strong>
           {arch && (
@@ -240,7 +240,7 @@ export default function App() {
               )}
             </>
           )}
-          <div className="toolbar-actions">
+          <div className="spacer" />
             {arch && (
               <>
                 <button
@@ -304,7 +304,6 @@ export default function App() {
                 )}
               </>
             )}
-          </div>
         </header>
 
         <main className="main">

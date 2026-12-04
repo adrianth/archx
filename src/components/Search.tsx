@@ -28,7 +28,6 @@ export function Search({ arch, onPick }: { arch: Architecture; onPick: (id: stri
           h.id.toLowerCase().includes(q) ||
           h.aliases.some((a) => a.toLowerCase().includes(q)),
       )
-      .slice(0, 12)
   }, [arch, query])
 
   const pick = (id: string) => {
@@ -61,7 +60,8 @@ export function Search({ arch, onPick }: { arch: Architecture; onPick: (id: stri
             <li key={h.id}>
               <button onMouseDown={(e) => e.preventDefault()} onClick={() => pick(h.id)}>
                 <span className={`kind kind-${h.kind}`}>{h.kind === 'connection' ? 'conn' : h.kind}</span>
-                {h.label}
+                <span>{h.label}</span>
+                <span className="search-sep" aria-hidden="true">·</span>
                 <code>{h.id}</code>
               </button>
             </li>

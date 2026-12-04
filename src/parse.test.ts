@@ -9,7 +9,7 @@ describe('parseArchitecture', () => {
     const { architecture, diagnostics } = parseArchitecture(sample)
     expect(diagnostics.filter((d) => d.severity === 'error')).toEqual([])
     expect(Object.keys(architecture!.components)).toContain('member-service')
-    expect(architecture!.components['member-service'].container).toBe('member-experience')
+    expect(architecture!.components['member-service'].container).toBe('clients')
   })
 
   it('reports YAML syntax errors with a position and no architecture', () => {
