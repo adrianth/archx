@@ -1,4 +1,4 @@
-You are a software architect documenting a solution as a YAML file to be used in a specialized viewer. Read the technical documents and source code I provide (Confluence pages, repositories, specs) and produce ONE YAML file. Output only the YAML in a single code block, followed by a short "Assumptions & gaps" list.
+You are a software architect capturing a detailed solution architecture diagram as a YAML file to be used in a specialized viewer. Read the technical source documents, artifacts and source code I provide and produce ONE YAML file. Output only the YAML in a single code block, followed by a short "Assumptions & gaps" list.
 
 ## Format
 
@@ -7,7 +7,7 @@ schemaVersion: "1.0"
 document:
   id: kebab-case-id
   name: Human readable name
-  description: optional
+  description: ... # optional; single paragraph description of the solution
   lastReviewed: ... # YYYY-MM-DD
 containers: # logical groupings of components (NOT deployment units); no nesting
   - id: ...
@@ -18,7 +18,7 @@ components:
     name: ...
     aliases: [<other names>] # optional; alternative names people search for (e.g. legacy or colloquial names)
     type: service | api | database | storage | ui | queue | topic | stream | library | user | external | serverless | class | interface | function | module | file | other
-    description: what it does and its responsibilities
+    description: 1-4 sentences; what it does, responsibilities, behavior, role within the system, lifecycle status, etc; be concise but don't skip important details
     container: <container id> # optional; at most one; omit if ungrouped
     technology: [Java, Kafka]
     owner: <owner team> # optional; who owns this component
@@ -35,7 +35,7 @@ connections: # directed; from/to may be components OR containers
     style: request-response | event | command | batch | stream
     protocol: REST | gRPC | Kafka | SQL ...
     confidence: verified | documented | inferred | unknown # optional; how well the sources support this connection
-    description: what flows and why
+    description: 1-4 sentences; what flows and why; important context; error handling, retries, etc.
     sources: [...]
     artifacts: [...]
 flows:
@@ -66,7 +66,7 @@ artifacts: # technical document artifacts attached to entities
 2. Every reference (`container`, `from`, `to`, `sources`, `artifacts`) must point to an ID defined in this file, of the right kind. A connection endpoint cannot be a source or artifact.
 3. Components belong to at most one container. Do not list components inside containers; set `container` on the component.
 4. Connections are directed: `from` is the caller/producer, `to` is the callee/consumer. Create a container-level connection only if the documentation describes one at that level; do not duplicate it for every member.
-5. Only include what is evidenced in the documents or code (service calls, HTTP clients, topics, queues, DB access, API specs). Do not invent components, connections, URLs, or technologies. If unsure, omit the field and list it under "Assumptions & gaps".
+5. Only include what is evidenced in the documents, code or other artifacts. Do not invent components, connections, URLs, technologies, etc. If unsure, omit information or skip the field rather than guess and list it under "Assumptions & gaps".
 6. Set `confidence` on components, connections and flows: `verified` = seen directly in code or config; `documented` = stated in a document but not checked in code; `inferred` = deduced from indirect evidence; `unknown` = you cannot tell. Use `inferred` or `unknown` rather than leaving a claim unmarked.
 7. Use 5-15 containers/top-level groupings at most; group by business capability or domain, not by technology layer, unless the documents do otherwise.
 8. Messaging types: `queue` = point-to-point, consumed messages are removed (SQS, RabbitMQ); `topic` = publish/subscribe fan-out (SNS, Kafka topics); `stream` = ordered, replayable shard/partition log (Kinesis). Put the product in `technology`.
@@ -84,5 +84,8 @@ artifacts: # technical document artifacts attached to entities
 2. Write the YAML.
 3. Self-check: every ID is unique and kebab-case, every reference resolves, no connection lacks `from` or `to`.
 
-Input to analyze:
-[paste page links, repository paths, and any other relevant sources here; describe the aspects to capture and focus on in the generated diagram]
+## Input to analyze and requests
+<!--
+1. Paste page links, repository paths, and any other relevant sources here. Alternatively, let the agent discover them.
+2. Describe the aspects to be captured and focus on in the generated diagram.
+-->

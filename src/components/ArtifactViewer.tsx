@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Artifact } from '../model'
+import { UiIcon } from '../icons'
 import { useResolvedTheme } from '../theme'
 
 let mermaidModule: Promise<typeof import('mermaid').default> | null = null
@@ -75,6 +76,25 @@ export function UriLine({ uri }: { uri: string }) {
   )
 }
 
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <button
+      className="copy-btn"
+      title={copied ? 'Copied' : 'Copy content'}
+      aria-label={copied ? 'Copied' : 'Copy content'}
+      onClick={() => {
+        void navigator.clipboard?.writeText(text).then(() => {
+          setCopied(true)
+          setTimeout(() => setCopied(false), 1200)
+        })
+      }}
+    >
+      <UiIcon name={copied ? 'check' : 'copy'} size={14} />
+    </button>
+  )
+}
+
 export function ArtifactViewer({ artifact }: { artifact: Artifact }) {
   const isMermaid = artifact.type === 'mermaid' || artifact.format === 'mermaid'
   return (
@@ -84,7 +104,10 @@ export function ArtifactViewer({ artifact }: { artifact: Artifact }) {
       {artifact.content !== undefined ? (
         <>
           {artifact.uri && <div className="note">Embedded snapshot; may differ from the linked original.</div>}
-          {isMermaid ? <MermaidView source={artifact.content} /> : <pre className="code">{artifact.content}</pre>}
+          <div className="artifact-content">
+            <CopyButton text={artifact.content} />
+            {isMermaid ? <MermaidView source={artifact.content} /> : <pre className="code">{artifact.content}</pre>}
+          </div>
         </>
       ) : (
         <div className="note">Content not loaded.</div>

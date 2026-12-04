@@ -598,6 +598,25 @@ background-size: 14px 14px;
 .artifact-body {
   padding: 0 10px 10px;
 }
+.artifact-content {
+  position: relative;
+}
+.copy-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  display: inline-flex;
+  padding: 4px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  color: inherit;
+  background: color-mix(in srgb, var(--code-bg) 70%, transparent);
+}
+.copy-btn:hover {
+  background: color-mix(in srgb, var(--code-bg) 90%, transparent);
+}
 .code {
   margin: 6px 0 0;
   padding: 10px;
